@@ -1,0 +1,20 @@
+{
+  "name": "mail-katman",
+  "version": "2.1.0",
+  "description": "Zero-AI, 8-layer, 26-category, 809-domain Gmail classifier with Phishing Shield & Live Playground running 24/7 for free on Google Apps Script",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node tests/run_tests.js"
+  },
+  "keywords": [
+    "gmail",
+    "google-apps-script",
+    "email-classifier",
+    "zero-ai",
+    "aho-corasick",
+    "phishing-detection",
+    "lightweight",
+    "inbox-zero"
+  ],
+  "license": "MIT"
+}

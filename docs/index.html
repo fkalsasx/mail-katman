@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MailKatman — Zero-AI 8-Layer Email Classifier Playground</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #182234;
+      --border: #24324a;
+      --text: #e5edf9;
+      --muted: #8ea1bf;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --danger: #fb4c2f;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at top right, #13223b 0%, var(--bg) 48%);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border);
+    }
+    .brand h1 { font-size: 1.7rem; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .brand p { color: var(--muted); font-size: 0.94rem; margin-top: 4px; }
+    .pill {
+      font-family: var(--mono); font-size: 0.75rem; padding: 3px 9px; border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14); color: var(--accent-2); border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button {
+      cursor: pointer; font-family: inherit; font-size: 0.86rem; font-weight: 600;
+      border-radius: 8px; padding: 8px 14px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); transform: translateY(-1px); }
+    button.primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); border-color: transparent; color: #fff; }
+    button.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: var(--accent); }
+
+    .metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px; margin-bottom: 22px;
+    }
+    .metric {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .metric .val { font-family: var(--mono); font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+    .metric .lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .preset-btn {
+      font-size: 0.8rem; padding: 6px 11px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    }
+    .preset-btn:hover { background: var(--surface-2); border-color: var(--accent); }
+
+    .grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .card h2 { font-size: 1rem; margin-bottom: 14px; color: #f8fafc; display: flex; justify-content: space-between; align-items: center; }
+
+    .dropzone {
+      border: 1.5px dashed var(--border); border-radius: 10px; padding: 14px; text-align: center;
+      color: var(--muted); font-size: 0.84rem; margin-bottom: 16px; transition: all 0.15s ease;
+    }
+    .dropzone.drag { border-color: var(--accent-2); background: rgba(52, 211, 153, 0.08); color: var(--accent-2); }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, textarea {
+      width: 100%; background: #0b1120; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 11px; font-family: var(--mono); font-size: 0.83rem;
+      outline: none; transition: border-color 0.15s ease;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 76px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .verdict-box {
+      border-radius: 12px; padding: 18px; background: #0b1120; border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .cat-badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px;
+      border-radius: 8px; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em;
+    }
+    .meta-tag {
+      font-family: var(--mono); font-size: 0.76rem; padding: 4px 9px; border-radius: 6px;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .meta-tag.fast { color: var(--accent-2); border-color: rgba(52, 211, 153, 0.4); }
+    .cat-desc { font-size: 0.85rem; color: var(--muted); }
+
+    .bars { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+    .bar-row { display: grid; grid-template-columns: 155px 1fr 48px; gap: 10px; align-items: center; font-size: 0.8rem; }
+    .bar-track { background: #0b1120; height: 10px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+    .bar-score { font-family: var(--mono); text-align: right; color: var(--muted); }
+
+    .reasons {
+      background: #0b1120; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; font-family: var(--mono); font-size: 0.78rem; max-height: 220px; overflow-y: auto;
+    }
+    .reason-line { padding: 3px 0; border-bottom: 1px solid rgba(36, 50, 74, 0.45); color: #cbd5e1; }
+    .reason-line:last-child { border-bottom: none; }
+
+    .bench-box {
+      margin-top: 16px; padding: 14px; border-radius: 10px; background: rgba(14, 165, 233, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3); font-family: var(--mono); font-size: 0.82rem;
+      display: none;
+    }
+    footer {
+      margin-top: 28px; text-align: center; color: var(--muted); font-size: 0.82rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>MailKatman <span class="pill">ZERO-AI · 100% LOCAL</span></h1>
+        <p id="subtitle">8-layer deterministic email classifier running in microseconds right inside your browser.</p>
+      </div>
+      <div class="controls">
+        <button id="btnEn" class="active" onclick="setLang('en')">EN</button>
+        <button id="btnTr" onclick="setLang('tr')">TR</button>
+        <button class="primary" id="btnBench" onclick="runBrowserBenchmark()">Run 10,000-Email Benchmark</button>
+        <a href="https://github.com/fkalsasx/mail-katman" target="_blank" rel="noreferrer" style="text-decoration:none;"><button type="button">⭐ Star on GitHub</button></a>
+      </div>
+    </header>
+
+    <section class="metrics">
+      <div class="metric"><div class="val" id="mCats">26</div><div class="lbl" data-i18n="cats">Categories</div></div>
+      <div class="metric"><div class="val">8</div><div class="lbl" data-i18n="layers">Deterministic Layers</div></div>
+      <div class="metric"><div class="val" id="mDomains">-</div><div class="lbl" data-i18n="domains">O(1) Known Domains</div></div>
+      <div class="metric"><div class="val" id="mPatterns">-</div><div class="lbl" data-i18n="patterns">Aho-Corasick Patterns</div></div>
+      <div class="metric"><div class="val">0 KB</div><div class="lbl" data-i18n="ai">AI / ML Models Used</div></div>
+    </section>
+
+    <div class="presets" id="presets"></div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>
+          <span data-i18n="inputTitle">Email Input (Metadata + Optional Headers)</span>
+          <span style="font-size:0.75rem;color:var(--accent-2);font-family:var(--mono);">Zero Network Calls</span>
+        </h2>
+
+        <div class="dropzone" id="dropzone">
+          Drop any <strong>.eml</strong> file here to inspect locally in RAM (never leaves your device)
+        </div>
+
+        <div class="field">
+          <label>From</label>
+          <input id="inFrom" type="text" oninput="evaluateLive()" />
+        </div>
+        <div class="field">
+          <label>Subject</label>
+          <input id="inSubject" type="text" oninput="evaluateLive()" />
+        </div>
+        <div class="field">
+          <label>Snippet / Plain Body</label>
+          <textarea id="inSnippet" oninput="evaluateLive()"></textarea>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Attachment Filename (Layer 3)</label>
+            <input id="inAttach" type="text" placeholder="e.g. invoice.pdf, invite.ics, doc.exe" oninput="evaluateLive()" />
+          </div>
+          <div class="field">
+            <label>Key RFC Headers (one per line: Name: Value)</label>
+            <textarea id="inHeaders" style="min-height:60px;" oninput="evaluateLive()"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span data-i18n="resultTitle">Live 8-Layer Decision Trace</span>
+          <span id="liveUs" style="font-family:var(--mono);font-size:0.8rem;color:var(--accent-2);">-</span>
+        </h2>
+
+        <div class="verdict-box">
+          <div class="badge-row">
+            <span class="cat-badge" id="outBadge">-</span>
+            <span class="meta-tag fast" id="outLayer">-</span>
+            <span class="meta-tag" id="outScore">-</span>
+          </div>
+          <div class="cat-desc" id="outDesc"></div>
+        </div>
+
+        <h2 style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;" data-i18n="scoresTitle">Competing Category Scores</h2>
+        <div class="bars" id="outBars"></div>
+
+        <h2 style="font-size:0.86rem;color:var(--muted);margin-bottom:8px;" data-i18n="reasonsTitle">Explainable Signal Breakdown</h2>
+        <div class="reasons" id="outReasons"></div>
+
+        <div class="bench-box" id="benchBox"></div>
+      </div>
+    </div>
+
+    <footer>
+      Powered by the exact same zero-dependency engine deployed to Google Apps Script (24/7 free).
+      <a href="https://github.com/fkalsasx/mail-katman" target="_blank" rel="noreferrer">fkalsasx/mail-katman (MIT)</a>
+    </footer>
+  </div>
+
+  <script src="./engine.js"></script>
+  <script>
+    const MK = window.MailKatman;
+    let currentLang = 'en';
+
+    const PRESETS = [
+      {
+        label: '🛡️ Fake Bank Phishing',
+        from: '"Garanti BBVA Güvenlik" <alert@garanti-onay.xyz>',
+        subject: 'Hesa\u200Bbınız askıya alındı! 24 saat içinde doğrulayın',
+        snippet: 'Hemen doğrulama yapmazsanız hesabınız bloke edilecektir.',
+        attach: '',
+        headers: 'Authentication-Results: mx.google.com; spf=fail; dmarc=fail'
+      },
+      {
+        label: '🔐 Steam Guard OTP',
+        from: 'Steam Support <noreply@steampowered.com>',
+        subject: 'Steam Guard verification code',
+        snippet: 'Your login code: 482913',
+        attach: '',
+        headers: 'Auto-Submitted: auto-generated'
+      },
+      {
+        label: '🧾 Trendyol e-Arşiv Invoice',
+        from: 'Trendyol <e-fatura@trendyol.com>',
+        subject: 'e-Arşiv Faturanız Oluşturuldu',
+        snippet: 'Siparişinize ait fatura tutarı 849,90 TL ektedir.',
+        attach: 'eArsiv_Fatura_2026.pdf',
+        headers: ''
+      },
+      {
+        label: '🏷️ Trendyol 70% Sale',
+        from: 'Trendyol <trendyol-kampanya@trendyol.com>',
+        subject: "Efsane Kasım! %70'e varan fiyatlarla!",
+        snippet: 'Sana özel fırsat, son saatler kaçırma!',
+        attach: '',
+        headers: 'List-Unsubscribe: <https://trendyol.com/unsub>'
+      },
+      {
+        label: '📦 PTT Kargo (.gov.tr)',
+        from: 'PTT Kargo <kargo@pttkargo.gov.tr>',
+        subject: 'Gönderiniz dağıtımda - Kargo takip',
+        snippet: 'Takip numarası: KP04829173829',
+        attach: '',
+        headers: ''
+      },
+      {
+        label: '🏥 MHRS Health (.gov.tr)',
+        from: 'MHRS <bilgi@mhrs.gov.tr>',
+        subject: 'Hastane randevu hatırlatma',
+        snippet: 'Poliklinik muayene randevunuz oluşturuldu.',
+        attach: '',
+        headers: ''
+      },
+      {
+        label: '📰 Substack Newsletter',
+        from: 'Pragmatic Engineer <pragmaticengineer@substack.com>',
+        subject: 'Issue #142: How Modern Compilers Scale',
+        snippet: 'Read on the web — weekly deep dive into systems engineering.',
+        attach: '',
+        headers: 'List-Unsubscribe: <https://substack.com/unsub>\nX-Substack-Id: sub-9981'
+      },
+      {
+        label: '💻 GitHub PR',
+        from: 'dependabot[bot] <notifications@github.com>',
+        subject: 'Re: [lo/SabioOS] Pull request #42: Bump tokio',
+        snippet: 'Merge commit in repository.',
+        attach: '',
+        headers: 'X-GitHub-Reason: subscribed\nIn-Reply-To: <pr42@github.com>'
+      },
+      {
+        label: '⚠️ Malware .exe Attachment',
+        from: 'Accounting <billing@random-corp.xyz>',
+        subject: 'Invoice attached',
+        snippet: 'Please review the attached file.',
+        attach: 'invoice_2026.exe',
+        headers: ''
+      },
+      {
+        label: '💬 Personal Friend',
+        from: 'Mert Kaya <mert.kaya@gmail.com>',
+        subject: 'Ynt: Cumartesi kahve?',
+        snippet: 'Kanka akşam 8 gibi müsait misin, görüşelim!',
+        attach: '',
+        headers: 'In-Reply-To: <msg-123@gmail.com>'
+      }
+    ];
+
+    const I18N = {
+      en: {
+        subtitle: '8-layer deterministic email classifier running in microseconds right inside your browser.',
+        cats: 'Categories', layers: 'Deterministic Layers', domains: 'O(1) Known Domains',
+        patterns: 'Aho-Corasick Patterns', ai: 'AI / ML Models Used',
+        inputTitle: 'Email Input (Metadata + Optional Headers)',
+        resultTitle: 'Live 8-Layer Decision Trace',
+        scoresTitle: 'Competing Category Scores',
+        reasonsTitle: 'Explainable Signal Breakdown',
+        benchBtn: 'Run 10,000-Email Benchmark'
+      },
+      tr: {
+        subtitle: 'Doğrudan tarayıcında mikrosaniyeler içinde çalışan 8 katmanlı, sıfır yapay zekalı e-posta motoru.',
+        cats: 'Kategori', layers: 'Deterministik Katman', domains: 'O(1) Bilinen Domain',
+        patterns: 'Aho-Corasick Kalıbı', ai: 'Yapay Zeka Modeli',
+        inputTitle: 'E-Posta Girdisi (Başlık + İsteğe Bağlı RFC Header)',
+        resultTitle: 'Canlı 8 Katmanlı Karar Dökümü',
+        scoresTitle: 'Yarışan Kategori Puanları',
+        reasonsTitle: 'Açıklanabilir Sinyal İzi',
+        benchBtn: '10.000 Mail Hız Testini Çalıştır'
+      }
+    };
+
+    function setLang(lang) {
+      currentLang = lang;
+      MK.CONFIG.LANGUAGE = lang;
+      MK.CONFIG.LABEL_PREFIX = lang === 'en' ? 'Layer' : 'Katman';
+      document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+      document.getElementById('btnTr').classList.toggle('active', lang === 'tr');
+      document.getElementById('subtitle').textContent = I18N[lang].subtitle;
+      document.getElementById('btnBench').textContent = I18N[lang].benchBtn;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (I18N[lang][k]) el.textContent = I18N[lang][k];
+      });
+      evaluateLive();
+    }
+
+    function parseHeaderBox(raw) {
+      const h = {};
+      String(raw || '').split(/\r?\n/).forEach(line => {
+        const idx = line.indexOf(':');
+        if (idx > 0) {
+          const k = line.slice(0, idx).trim().toLowerCase();
+          const v = line.slice(idx + 1).trim();
+          h[k] = h[k] ? (h[k] + ' | ' + v) : v;
+        }
+      });
+      return h;
+    }
+
+    function loadPreset(p) {
+      document.getElementById('inFrom').value = p.from;
+      document.getElementById('inSubject').value = p.subject;
+      document.getElementById('inSnippet').value = p.snippet;
+      document.getElementById('inAttach').value = p.attach || '';
+      document.getElementById('inHeaders').value = p.headers || '';
+      evaluateLive();
+    }
+
+    function evaluateLive() {
+      const from = document.getElementById('inFrom').value;
+      const subject = document.getElementById('inSubject').value;
+      const snippet = document.getElementById('inSnippet').value;
+      const attachRaw = document.getElementById('inAttach').value.trim();
+      const headers = parseHeaderBox(document.getElementById('inHeaders').value);
+      const attachments = attachRaw
+        ? attachRaw.split(',').map(s => ({ filename: s.trim(), mimeType: '' })).filter(a => a.filename)
+        : [];
+
+      const t0 = performance.now();
+      let res = MK.ENGINE.classify({ from, subject, snippet, headers, attachments }, {});
+      if (res.needsBodyInspection && snippet) {
+        res = MK.ENGINE.refineWithBody(res, snippet, '');
+      }
+      const us = (performance.now() - t0) * 1000;
+
+      const cat = MK.TAXONOMY.CATEGORIES[res.category] || MK.TAXONOMY.CATEGORIES.SYSTEM_AUTO;
+      const badge = document.getElementById('outBadge');
+      badge.textContent = res.label;
+      badge.style.background = cat.color.backgroundColor;
+      badge.style.color = cat.color.textColor;
+
+      document.getElementById('outLayer').textContent =
+        (res.earlyExit ? '⚡ L' : '🔍 L') + res.stoppedAtLayer + (res.earlyExit ? ' EARLY EXIT' : ' BODY CHECK');
+      document.getElementById('outScore').textContent = 'Score: ' + res.score;
+      document.getElementById('outDesc').textContent = currentLang === 'en' ? cat.descriptionEn : cat.description;
+      document.getElementById('liveUs').textContent = us.toFixed(0) + ' µs (' + (us / 1000).toFixed(3) + ' ms)';
+
+      const entries = Object.entries(res.scores || {})
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6);
+      const maxVal = entries.length ? Math.max(entries[0][1], 100) : 100;
+
+      const barsEl = document.getElementById('outBars');
+      barsEl.innerHTML = entries.map(([id, val]) => {
+        const c = MK.TAXONOMY.CATEGORIES[id];
+        const name = MK.TAXONOMY.getCategoryDisplayLabel(id);
+        const pct = Math.min(100, Math.round((val / maxVal) * 100));
+        return `<div class="bar-row">
+          <span>${name}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c.color.backgroundColor}"></div></div>
+          <span class="bar-score">${val}</span>
+        </div>`;
+      }).join('') || '<div style="color:var(--muted);font-size:0.82rem;">No positive signals (fallback: Automated & System)</div>';
+
+      const reasonsEl = document.getElementById('outReasons');
+      reasonsEl.innerHTML = (res.reasons || []).map(r => `<div class="reason-line">${escapeHtml(r)}</div>`).join('')
+        || '<div class="reason-line">Fallback default</div>';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function runBrowserBenchmark() {
+      const samples = PRESETS.map(p => ({
+        from: p.from, subject: p.subject, snippet: p.snippet,
+        headers: parseHeaderBox(p.headers),
+        attachments: p.attach ? [{ filename: p.attach, mimeType: '' }] : []
+      }));
+      for (let i = 0; i < 200; i++) MK.ENGINE.classify(samples[i % samples.length], {});
+
+      const N = 10000;
+      const t0 = performance.now();
+      for (let i = 0; i < N; i++) MK.ENGINE.classify(samples[i % samples.length], {});
+      const ms = performance.now() - t0;
+      const avgUs = (ms * 1000) / N;
+      const perSec = Math.round(N / (ms / 1000));
+
+      const box = document.getElementById('benchBox');
+      box.style.display = 'block';
+      box.innerHTML = `⚡ <strong>Browser Benchmark Complete:</strong> ${N.toLocaleString()} emails in <strong>${ms.toFixed(1)} ms</strong> · <strong>${avgUs.toFixed(1)} µs/email</strong> · <strong>${perSec.toLocaleString()} emails/sec</strong> (Zero AI)`;
+    }
+
+    // Minimal zero-dependency client-side .eml parser
+    function parseEml(text) {
+      const splitIdx = text.search(/\r?\n\r?\n/);
+      const rawHead = splitIdx !== -1 ? text.slice(0, splitIdx) : text;
+      const rawBody = splitIdx !== -1 ? text.slice(splitIdx).trim() : '';
+      const unfolded = rawHead.replace(/\r?\n[ \t]+/g, ' ');
+      const headers = {};
+      unfolded.split(/\r?\n/).forEach(line => {
+        const i = line.indexOf(':');
+        if (i > 0) {
+          const k = line.slice(0, i).trim().toLowerCase();
+          const v = line.slice(i + 1).trim();
+          headers[k] = headers[k] ? (headers[k] + ' | ' + v) : v;
+        }
+      });
+      const attachMatches = [...text.matchAll(/filename\*?=["']?([^"';\r\n]+)["']?/gi)].map(m => m[1]);
+      const interesting = ['list-unsubscribe', 'list-id', 'precedence', 'auto-submitted', 'in-reply-to',
+        'authentication-results', 'dkim-signature', 'content-type', 'x-github-reason', 'x-substack-id', 'x-klaviyo-campaign-id'];
+      const headerLines = interesting.filter(k => headers[k]).map(k => k + ': ' + headers[k]);
+
+      document.getElementById('inFrom').value = MK.AC.decodeRfc2047(headers['from'] || '');
+      document.getElementById('inSubject').value = MK.AC.decodeRfc2047(headers['subject'] || '');
+      document.getElementById('inSnippet').value = rawBody.replace(/<[^>]+>/g, ' ').slice(0, 800).trim();
+      document.getElementById('inAttach').value = [...new Set(attachMatches)].join(', ');
+      document.getElementById('inHeaders').value = headerLines.join('\n');
+      evaluateLive();
+    }
+
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.classList.remove('drag');
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => parseEml(String(reader.result || ''));
+      reader.readAsText(file);
+    });
+
+    // Init
+    document.getElementById('mCats').textContent = MK.TAXONOMY.IDS.length;
+    document.getElementById('mDomains').textContent = MK.DOMAINS.DOMAIN_COUNT;
+    document.getElementById('mPatterns').textContent = MK.PATTERNS.PATTERN_COUNT;
+
+    const presetsEl = document.getElementById('presets');
+    PRESETS.forEach(p => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-btn';
+      btn.textContent = p.label;
+      btn.onclick = () => loadPreset(p);
+      presetsEl.appendChild(btn);
+    });
+
+    setLang('en');
+    loadPreset(PRESETS[0]);
+  </script>
+</body>
+</html>
