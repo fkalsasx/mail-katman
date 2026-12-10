@@ -1,10 +1,10 @@
 <div align="center">
 
-# MailKatman v5.0 — Superhuman Edition
+# MailKatman v5.1 — Sade & Pratik Superhuman Edition
 
-**Gmail İçin Sıfır Yapay Zekalı Superhuman Alternatifi (~17.900 mail/sn) — 7 Renkli Split Inbox, 48 Renkli Etiket, 4-Kademeli Snooze, Remind-Me + Otomatik Takip Taslağı, Inbox Zero Sweep & 300.000+ 20x Hafıza — Google Apps Script'te 7/24 Ücretsiz**
+**Gmail İçin Sıfır Yapay Zekalı, Kalabalıksız Superhuman Alternatifi (~18.000 mail/sn) — Varsayılan 15 Temiz Renkli Etiket (veya 48 Etiketli PRO), 4-Kademeli Snooze, Remind-Me + Otomatik Takip Taslağı, Inbox Zero Sweep & 300.000+ 20x Hafıza — Google Apps Script'te 7/24 Ücretsiz**
 
-*LLM yok. Aylık $30 abonelik yok. Sunucu yok. Harici kütüphane yok. %100 kendi Google hesabında 56 mikrosaniyede çalışır.*
+*LLM yok. Aylık $30 abonelik yok. 48 klasör kalabalığı yok. Tek satır `PRESET`, tek tık `baslat()`!*
 
 **[Canlı `Cmd+K` Superhuman Playground](https://fkalsasx.github.io/mail-katman/)** · **[60 Saniyede Kurulum](#60-saniyede-kurulum-724-bilgisayarsız)** · **[English README](README.md)**
 
@@ -33,15 +33,19 @@
 
 ---
 
-## 60 Saniyede Kurulum (7/24 Bilgisayarsız)
+## 60 Saniyede Kurulum (Sadece 3 Satır & 1 Tık!)
 
 1. [script.google.com](https://script.google.com) → **Yeni Proje** (`MailKatman`).
 2. `Kod.gs` içeriğini sil, **[`dist/MailKatman_TekDosya.gs`](dist/MailKatman_TekDosya.gs)** dosyasının tamamını yapıştırıp kaydet (`Ctrl+S`).
-3. *(48 Renkli Etiket & Delta Sync için)* Sol menüden **Hizmetler (+)** → **Gmail API** → **Ekle**.
-4. Tek tıkla Superhuman deneyimi için **`superhumanModunuAc`** çalıştır! *(Önceki sürümden geçiyorsan mevcut etiketleri renklendirmek için **`renkleriGuncelle`** çalıştırman yeter!)*
+3. En üstten tek satırlık hazır modunu seç:
+   - **`PRESET: 'SUPERHUMAN'`** *(Varsayılan — Tertemiz 15 renkli etiket: 7 Split + Kırmızı Phishing + 5 pratik aksiyon!)*
+   - **`PRESET: 'INBOX_ZERO'`** *(Aynı 15 etiket + Bülten & Bildirimleri Gelen Kutusundan otomatik arşive alır!)*
+   - **`PRESET: 'PRO'`** *(Tüm 48 renkli etiket: 28 detay kategori + 7 Split + 11 iş akışı)*
+4. Sol menüden **Hizmetler (+)** → **Gmail API** → **Ekle**.
+5. Üst menüden **`baslat`** çalıştır — bitti! *(Önce görmek için `testEt`, gelen kutusunu süpürmek için `supur`.)*
 
-## 420 Kontrollük Test Kalesi (`node tests/run_tests.js`)
-- **420 / 420** kontrol geçti (`0` hata)
+## 425 Kontrollük Test Kalesi (`node tests/run_tests.js`)
+- **425 / 425** kontrol geçti (`0` hata)
 - **%100 Sıfır-Gövde Erken Çıkış** (`96/96`)
 - **30.000 kayıtlık 20x L1+L2 hafıza stres testi** kayıpsız geçti (en büyük L1 shard `7.340 B`)
-- **30.000 Mail Hızı:** `55.6 µs / mail` → **17.977 mail / saniye** (sıfır yapay zeka)
+- **30.000 Mail Hızı:** `72.3 µs / mail` → **13.829 mail / saniye** (sıfır yapay zeka)

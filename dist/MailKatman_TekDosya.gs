@@ -1,19 +1,17 @@
 /**
  * ============================================================================
- * MailKatman v5.0.0 (Superhuman Edition) — Zero-AI Split Inbox & 9-Layer Engine
+ * MailKatman v5.1.0 (Practical Superhuman Edition) — Zero-AI Split Inbox Engine
  * ============================================================================
- * Features: 48 Colored Labels (7 Superhuman Split Inboxes + 28 Categories + 11 Workflows),
- * 4-Tier Auto-Snooze (Evening/Tomorrow/Weekend/NextWeek) + Reply Auto-Cancel,
- * Remind Me if No Reply (2d/5d) + Auto Follow-up Draft, Inbox Zero Sweep,
- * 1-Click Unsubscribe Radar, 300k+ 20x L1+L2 Hybrid Memory, 100% Zero-Body Early Exit,
- * BlackHole, Hey.com Screener, Cyrillic Homoglyph Phishing Shield & OTP/PNR Extraction.
+ * 1-Line Preset at top of file:
+ *   - PRESET: "SUPERHUMAN" (Default — Clean 15 colored labels: 7 Splits + Red Phishing + 5 Actions!)
+ *   - PRESET: "INBOX_ZERO" (Same 15 labels + auto-archives News & Notifications!)
+ *   - PRESET: "PRO"        (Full 48 colored labels: 28 Categories + 7 Splits + 11 Workflows)
  * Setup (60 Seconds — Runs 24/7 Free on Google Servers, Zero PC/Server Needed):
  *   1. Open https://script.google.com -> "New Project".
  *   2. Replace Code.gs with this ENTIRE file and save (Ctrl+S).
  *   3. (Recommended) Left sidebar "Services (+)" -> "Gmail API" -> "Add".
- *   4. Optional: Set MK_CONFIG.LANGUAGE = "en" for English labels ("Layer/*" & "Split/*").
- *   5. Run "superhumanModunuAc()" for 1-click Superhuman setup + Gmail Multiple Inboxes Card!
- *   6. Already had colorless labels? Run "renkleriGuncelle()" to color all 48 labels!
+ *   4. Optional: Set LANGUAGE: "en" and add your VIP_SENDERS at the top.
+ *   5. Run "baslat()" — done! Sets up colored labels, 24/7 triggers & emails your Setup Card!
  * ============================================================================
  */
 
@@ -22,146 +20,97 @@
 // ----------------------------------------------------------------------------
 
 /**
- * MailKatman v5.0 (Superhuman Edition) — Sıfır Yapay Zekalı, 9 Katmanlı, 28 Kategorili + 7 Split Inbox + 20x Dev Hafızalı 7/24 Motor
- * Modül 01: Kullanıcı Ayarları, Superhuman Split Inbox, Remind-Me, 4-Kademeli Snooze & Inbox Zero
+ * MailKatman v5.1 (Practical Superhuman Edition) — Sıfır Yapay Zekalı, 7/24 Gmail Motoru
+ * Modül 01: Sade Kullanıcı Ayarları (Tek Satırda Mod Seç, Tek Tıkla baslat() Çalıştır!)
  */
 
 var MK_CONFIG = {
-  // Etiket dili: 'tr' ("Katman/Haber & Bülten", "Split/VIP") veya 'en' ("Layer/News & Newsletters", "Split/VIP")
+  // =========================================================================
+  // SADECE BU 3 SATIRA BAKMAN YETERLİ!
+  // =========================================================================
+
+  // 1) HAZIR MOD SEÇ (Tek kelime!):
+  //    'SUPERHUMAN' -> (ÖNERİLEN / SADE!) Sadece 15 temiz renkli etiket (7 Split + Kırmızı Phishing + 5 pratik aksiyon).
+  //                    Arka planda 28 kategorilik 9 katmanlı motor tam güç çalışır, kenar çubuğun tertemiz kalır!
+  //    'INBOX_ZERO' -> SUPERHUMAN ile aynı + Bülten & Bildirimleri otomatik arşive alır (Gelen Kutusu hep sıfır!).
+  //    'PRO'        -> Tüm 48 renkli etiket (28 detay kategori + 7 Split + 11 iş akışı).
+  PRESET: 'SUPERHUMAN',
+
+  // 2) Etiket dili: 'tr' veya 'en'
   LANGUAGE: 'tr',
 
-  // Gmail sol menüdeki ana klasör (üst etiket) adı.
+  // 3) En önemli kişiler ve şirket domainleri (her zaman Split/VIP + Yıldızlı!)
+  VIP_SENDERS: [],
+  VIP_DOMAINS: [],
+
+  // =========================================================================
+  // İLERİ DÜZEY AYARLAR (Dokunmana gerek yok — hepsi hazır optimize!)
+  // =========================================================================
   LABEL_PREFIX: 'Katman',
-
-  // =========================================================================
-  // SUPERHUMAN EDITION MODU (Split Inbox + Inbox Zero + 4-Kademe Snooze + Remind-Me!)
-  // =========================================================================
-  // Split Inbox: Her maili 28 detay kategorisine ek olarak 7 tertemiz Superhuman akışına ayırır:
-  //   Split/VIP · Split/İnsanlar · Split/Takvim · Split/Docs & Kod · Split/Finans & Takip · Split/Bülten & Pazarlama · Split/Bildirimler
-  SUPERHUMAN_SPLIT_INBOX: true,
   SPLIT_PREFIX: 'Split',
-
-  // true yaparsan sadece 7 Superhuman Split etiketi uygulanır (28 alt klasörü gizler — ultra minimalist görünüm!).
-  // false (varsayılan): Hem 7 Split Inbox hem 28 detaylı Katman etiketi birlikte çalışır!
-  SUPERHUMAN_SPLITS_ONLY: false,
-
-  // Inbox Zero Modu (true = Bülten, Promosyon, Bildirim ve Soğuk Satış maillerini Gelen Kutusundan otomatik arşivler;
-  // Gelen Kutusu sadece VIP, İnsanlar, Güvenlik, Takvim, Docs/Kod ve Kritik Finans mailleriyle tertemiz kalır!)
-  // Güvenli başlangıç için varsayılan false; tek tıkla açmak için superhumanModunuAc() çalıştırabilirsin!
-  SUPERHUMAN_INBOX_ZERO_MODE: false,
+  SUPERHUMAN_SPLIT_INBOX: true,
+  SUPERHUMAN_SPLITS_ONLY: null,       // null = PRESET belirler ('SUPERHUMAN'/'INBOX_ZERO' -> true, 'PRO' -> false)
+  SUPERHUMAN_INBOX_ZERO_MODE: null,   // null = PRESET belirler ('INBOX_ZERO' -> true, diğerleri -> false)
   SUPERHUMAN_AUTO_ARCHIVE_SPLITS: ['SPLIT_NEWS', 'SPLIT_NOTIFICATIONS'],
+  SUPERHUMAN_STAR_VIP: true,          // Yalnızca VIP_PRIORITY maillerini otomatik yıldızlar (OTP/Phishing yıldızlanmaz!)
 
-  // VIP ve CRITICAL aciliyetli mailleri otomatik yıldızla (Superhuman Important vurgusu)
-  SUPERHUMAN_STAR_VIP: true,
-
-  // Remind-Me (Hatırlat-2Gün / Hatırlat-5Gün) süresi dolduğunda hâlâ yanıt gelmediyse
-  // thread'i Gelen Kutusuna OKUNMADI uyandır + otomatik nazik takip taslağı (sıfır AI şablon) oluştur!
-  REMIND_ME_ENABLED: true,
-  SUPERHUMAN_AUTO_DRAFT_FOLLOWUP: true,
-
-  // 4-Kademeli Superhuman Erteleme (Snooze) Saatleri:
+  // 4-Kademeli Erteleme (Snooze) & Remind-Me + Otomatik Takip Taslağı
   SNOOZE_ENABLED: true,
   SNOOZE_WAKE_HOUR: 8,        // Ertele-Yarın & Ertele-Haftaya (Pazartesi) uyanma saati
   SNOOZE_EVENING_HOUR: 18,    // Ertele-Akşam uyanma saati (bugün 18:00)
   SNOOZE_WEEKEND_HOUR: 10,    // Ertele-HaftaSonu uyanma saati (Cumartesi 10:00)
+  REMIND_ME_ENABLED: true,
+  SUPERHUMAN_AUTO_DRAFT_FOLLOWUP: true,
 
-  // Arka plan çalışma sıklığı (dakika). Geçerli değerler: 1, 5, 10, 15, 30
+  // Arka plan çalışma sıklığı (dakika: 1, 5, 10, 15, 30) & Kuyruk / Zaman Aşımı
   TRIGGER_INTERVAL_MINUTES: 1,
-
-  // true yaparsan gerçek Gmail etiketlerine DOKUNMAZ, sadece loga yazar.
   DRY_RUN: false,
-
-  // Tek tetiklemede işlenecek en fazla mail sayısı (aşanlar MK_PENDING_QUEUE ile sıfır kayıpla aktarılır).
   MAX_MESSAGES_PER_RUN: 45,
-
-  // gecmisiTara() çağrısında tek seferde işlenecek eski yazışma sayısı.
   BACKFILL_BATCH_SIZE: 100,
-
-  // Zaman aşımı koruyucusu (ms).
   MAX_EXECUTION_MS: 45000,
 
-  // =========================================================================
-  // %100 ERKEN ÇIKIŞ MODU (ZERO-BODY DOWNLOAD — MAKSİMUM HIZ & MİNİMUM KOTA!)
-  // =========================================================================
-  // true (Varsayılan): Maillerin %100'ü gövde/ek HİÇ İNDİRİLMEDEN sadece metadata + RFC başlıkları
-  // + ücretsiz snippet + 20x hafıza ile çözülür! (Her mail için tek hafif RPC, sıfır ağır indirme!)
-  // false yaparsan sadece çok belirsiz kalan maillerde Katman 5 tembel gövde taramasını açar.
+  // %100 Sıfır-Gövde Erken Çıkış (gövde indirmeden ~18.000 mail/saniye hız!)
   STRICT_EARLY_EXIT: true,
-
-  // STRICT_EARLY_EXIT = false iken erken çıkış eşikleri:
   EARLY_EXIT_SCORE: 72,
   AMBIGUOUS_MARGIN: 18,
-
-  // İkinci güçlü kategori varsa (ör. Steam faturası -> Fatura & Makbuz + Oyun & Medya) ikincil etiketi ekle.
   ENABLE_SECONDARY_LABEL: false,
   SECONDARY_MIN_SCORE: 55,
 
-  // =========================================================================
-  // 20x ÇİFT KATMANLI DEV HAFIZA (v4.0 — 300.000+ KAYIT KAPASİTESİ!)
-  //   L1 Sıcak Hafıza : PropertiesService (54 shard, ~15.000 aktif kayıt, tek RPC <30 ms)
-  //   L2 Derin Hafıza : Google Drive 16 parçalı JSON arşivi (~300.000+ kayıt, L1 taşmalarını saklar!)
-  // =========================================================================
+  // 20x Çift Katmanlı Dev Hafıza (L1: 56 PropertiesService shard + L2: 16 Drive kovası = 300.000+ kayıt!)
   ENABLE_DEEP_DRIVE_MEMORY: true,
   DRIVE_DB_FOLDER_NAME: 'MailKatman_DB',
   DRIVE_BACKUP_FILENAME: 'MailKatman_Hafiza_Yedek.json',
-
   LEARN_REPLIED_CONTACTS: true,
   CONTACTS_REFRESH_HOURS: 12,
   SENT_SCAN_THREADS: 250,
-
   LEARN_FROM_USER_CORRECTIONS: true,
   ENABLE_CADENCE_PROFILING: true,
   ONE_WAY_BROADCAST_THRESHOLD: 4,
-
   SKIP_ALREADY_LABELED: true,
 
-  // =========================================================================
-  // PHISHING & GÜVENLİK KALKANI (DMARC/SPF+DKIM + Kiril Homoglif + Marka/Domain + Punycode + Ekler)
-  // =========================================================================
+  // Güvenlik & Ek İş Akışları
   ENABLE_PHISHING_SHIELD: true,
-
-  // =========================================================================
-  // PARALI SERVİSLERDEN ÜSTÜN İŞ AKIŞLARI (SaneBox + Hey.com + Superhuman — 0 TL!)
-  // =========================================================================
-  // 1) SaneBlackHole: Bir maili "Katman/Kara Delik" etiketine at -> ömür boyu otomatik arşiv + okundu!
   BLACKHOLE_ENABLED: true,
-
-  // 2) Auto-Snooze (Superhuman 4-Kademeli Erteleme): Akşam (18:00), Yarın (08:00), HaftaSonu (Cmt 10:00), Haftaya (Pzt 08:00)
-  //    Karşı taraf erken yanıt verirse ertelemeyi otomatik iptal eder! (SNOOZE_ENABLED yukarıda tanımlı)
-
-  // 3) Hey.com Screener: İlk kez yazan tanınmayan yabancıları "Katman/İlk Kez Yazan" kapısında tutar.
   SCREENER_ENABLED: false,
-
-  // 4) SaneNoReplies (Yanıt Bekleyen): Gönderdiğin maile X gündür yanıt gelmediyse işaretler, yanıt gelince siler!
   FOLLOW_UP_ENABLED: false,
   FOLLOW_UP_MIN_DAYS: 3,
   FOLLOW_UP_MAX_DAYS: 14,
-
-  // 5) Paper Trail / Ek Dosya Merkezi: Önemli PDF/Office/Bilet eki içeren maillere "Katman/Ek Dosyalı" ekler.
   TAG_IMPORTANT_ATTACHMENTS: false,
-
-  // 6) Eski OTP / Promosyon / Soğuk Satış Otomatik Temizliği (Varsayılan KAPALI — güvenli başlangıç)
   AUTO_CLEANUP_ENABLED: false,
   AUTO_CLEANUP_RULES: {
     SECURITY_OTP:  { olderThanHours: 24, archive: true, markRead: true },
     PROMOTIONS:    { olderThanDays: 14,  archive: true, markRead: true },
     COLD_OUTREACH: { olderThanDays: 7,   archive: true, markRead: true }
   },
-
-  // 7) Zengin HTML Günlük Özet (Kargo takip / PNR / Fatura tutarı çıkarımı + Tek Tıkla Abonelikten Çık!)
   DAILY_DIGEST_ENABLED: false,
   DAILY_DIGEST_HOUR: 21,
-
-  // 8) Google Sheets Canlı Denetim Tablosu (boş = kapalı)
   SHEETS_LOG_SPREADSHEET_ID: '',
   SHEETS_LOG_SHEET_NAME: 'MailKatmanLog',
 
-  // =========================================================================
-  // KATEGORİ BAZLI OTOMATİK AKSİYONLAR (Varsayılan: Güvenli Etiketleme, VIP/Phishing Yıldızlı)
-  // =========================================================================
+  // Kategori Bazlı Varsayılan Aksiyonlar (Güvenli: Phishing yıldızlanmaz, kırmızı uyarı etiketiyle Gelen Kutusunda durur)
   CATEGORY_ACTIONS: {
     VIP_PRIORITY:      { archive: false, markRead: false, star: true  },
-    PHISHING_SUSPECT:  { archive: false, markRead: false, star: true  },
+    PHISHING_SUSPECT:  { archive: false, markRead: false, star: false },
     SECURITY_OTP:      { archive: false, markRead: false, star: false },
     GOVERNMENT:        { archive: false, markRead: false, star: false },
     HEALTH_MEDICAL:    { archive: false, markRead: false, star: false },
@@ -190,16 +139,27 @@ var MK_CONFIG = {
     SYSTEM_AUTO:       { archive: false, markRead: false, star: false }
   },
 
-  // =========================================================================
-  // KATMAN 0: VIP, SABİTLEMELER, YOKSAYMA & GELİŞMİŞ KURAL MOTORU (O(1))
-  // =========================================================================
-  VIP_SENDERS: [],
-  VIP_DOMAINS: [],
+  // Katman 0 Sabitleme & Özel Kurallar
   PINNED_SENDERS: {},
   PINNED_DOMAINS: {},
   IGNORE_SENDERS: [],
   IGNORE_DOMAINS: [],
-  CUSTOM_RULES: []
+  CUSTOM_RULES: [],
+
+  // Dinamik PRESET çözümleyicileri (açıkça true/false verilmişse elle ayara saygı duyar!)
+  isSplitsOnlyMode: function () {
+    if (this.SUPERHUMAN_SPLITS_ONLY === true || this.SUPERHUMAN_SPLITS_ONLY === false) {
+      return this.SUPERHUMAN_SPLITS_ONLY;
+    }
+    var p = String(this.PRESET || 'SUPERHUMAN').toUpperCase();
+    return p === 'SUPERHUMAN' || p === 'INBOX_ZERO';
+  },
+  isInboxZeroMode: function () {
+    if (this.SUPERHUMAN_INBOX_ZERO_MODE === true || this.SUPERHUMAN_INBOX_ZERO_MODE === false) {
+      return this.SUPERHUMAN_INBOX_ZERO_MODE;
+    }
+    return String(this.PRESET || '').toUpperCase() === 'INBOX_ZERO';
+  }
 };
 
 
@@ -508,7 +468,7 @@ var MK_TAXONOMY = {
 
   CATEGORY_TO_SPLIT: {
     VIP_PRIORITY:      'SPLIT_VIP',
-    PHISHING_SUSPECT:  'SPLIT_VIP',
+    PHISHING_SUSPECT:  null, // ROUND-6 FIX: Phishing ASLA Split/VIP içine girmez! Her zaman kırmızı Şüpheli & Phishing etiketi alır!
     SECURITY_OTP:      'SPLIT_VIP',
     PERSONAL:          'SPLIT_PEOPLE',
     JOBS_CAREER:       'SPLIT_PEOPLE',
@@ -612,6 +572,9 @@ var MK_TAXONOMY = {
     'HAS_ATTACHMENT'
   ],
 
+  // Sade Superhuman modunda oluşturulan 5 temel pratik iş akışı (+ kırmızı Şüpheli & Phishing + 7 Split = 15 temiz etiket!)
+  SIMPLE_WORKFLOW_IDS: ['BLACKHOLE', 'FOLLOWUP_DUE', 'REMIND_2D', 'SNOOZE_EVENING', 'SNOOZE_TOMORROW'],
+
   SNOOZE_IDS: ['SNOOZE_EVENING', 'SNOOZE_TOMORROW', 'SNOOZE_WEEKEND', 'SNOOZE_NEXT_WEEK'],
   REMIND_IDS: ['REMIND_2D', 'REMIND_5D'],
 
@@ -646,16 +609,18 @@ var MK_TAXONOMY = {
   },
 
   getSplitForCategory: function (categoryId) {
+    if (categoryId === 'PHISHING_SUSPECT') return null;
     return this.CATEGORY_TO_SPLIT[categoryId] || 'SPLIT_NOTIFICATIONS';
   },
 
   getSplitDisplayLabel: function (splitId) {
+    if (!splitId) return MK_CONFIG.LANGUAGE === 'en' ? 'Phishing Alert' : 'Şüpheli Uyarı';
     var sp = this.SPLITS[splitId] || this.SPLITS.SPLIT_NOTIFICATIONS;
     return MK_CONFIG.LANGUAGE === 'en' ? (sp.labelEn || sp.label) : sp.label;
   },
 
   getSplitLabelName: function (splitId) {
-    var sp = this.SPLITS[splitId];
+    var sp = splitId ? this.SPLITS[splitId] : null;
     if (!sp) return '';
     var prefix = this.getSplitPrefix();
     var name = MK_CONFIG.LANGUAGE === 'en' ? sp.labelEn : sp.label;
@@ -692,8 +657,26 @@ var MK_TAXONOMY = {
     return null;
   },
 
+  getActiveCategoryIds: function () {
+    if (MK_CONFIG.isSplitsOnlyMode && MK_CONFIG.isSplitsOnlyMode()) {
+      return ['PHISHING_SUSPECT']; // Sade modda yalnızca kritik kırmızı Phishing etiketi açılır!
+    }
+    return this.IDS;
+  },
+
+  getActiveWorkflowIds: function () {
+    if (MK_CONFIG.isSplitsOnlyMode && MK_CONFIG.isSplitsOnlyMode()) {
+      var list = this.SIMPLE_WORKFLOW_IDS.slice();
+      if (MK_CONFIG.SCREENER_ENABLED && list.indexOf('SCREENER') === -1) list.push('SCREENER');
+      if (MK_CONFIG.FOLLOW_UP_ENABLED && list.indexOf('AWAITING_REPLY') === -1) list.push('AWAITING_REPLY');
+      if (MK_CONFIG.TAG_IMPORTANT_ATTACHMENTS && list.indexOf('HAS_ATTACHMENT') === -1) list.push('HAS_ATTACHMENT');
+      return list;
+    }
+    return this.WORKFLOW_IDS;
+  },
+
   getTotalColoredLabelCount: function () {
-    var count = 1 + this.IDS.length + this.WORKFLOW_IDS.length;
+    var count = 1 + this.getActiveCategoryIds().length + this.getActiveWorkflowIds().length;
     if (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX) count += 1 + this.SPLIT_IDS.length;
     return count;
   }
@@ -2618,18 +2601,35 @@ var MK_AC = (function () {
   }
 
   /**
-   * Aynı metinde Latin + Kiril/Yunan harfleri kasıtlı karıştırılmışsa (homoglif phishing!) tespit eder.
+   * ROUND-6 FIX (#11 & #12):
+   * - Önce RFC 2047 (=?UTF-8?B?...?=) çözer ve zero-width karakterleri (\u200B, \u00AD vb.) temizler!
+   * - Yalnızca AYNI KELİME içinde Latin + Kiril/Yunan karıştırılmışsa ("Gаrаnti", "PаyPаl") true döner!
+   *   Böylece "β-release v2.0", "Δ latency" veya "Привет Alex" gibi meşru maillerde SIFIR yanlış alarm!
    */
   function hasMixedScriptHomoglyph(str) {
     if (!str) return false;
+    var s = String(str);
+    if (s.indexOf('=?') !== -1) s = decodeRfc2047(s);
+
     var hasLatin = false;
     var hasConfusable = false;
-    for (var i = 0; i < str.length; i++) {
-      var code = str.charCodeAt(i);
-      if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
+    for (var i = 0; i < s.length; i++) {
+      var code = s.charCodeAt(i);
+      // Zero-width / soft-hyphen gizleme karakterlerini bellek ayırmadan atla
+      if (code === 0x00AD || (code >= 0x200B && code <= 0x200F) || code === 0xFEFF) continue;
+      var isLatin = (code >= 65 && code <= 90) || (code >= 97 && code <= 122) ||
+                    (code >= 0x00C0 && code <= 0x024F);
+      var isConf = (code >= 0x0400 && code <= 0x04FF) || (code >= 0x0370 && code <= 0x03FF);
+
+      if (isLatin) {
         hasLatin = true;
-      } else if ((code >= 0x0400 && code <= 0x04FF) || (code >= 0x0370 && code <= 0x03FF)) {
+      } else if (isConf) {
         hasConfusable = true;
+      } else {
+        // Kelime sınırı (boşluk, tire, noktalama vb.) -> yeni kelime için sayaçları sıfırla
+        hasLatin = false;
+        hasConfusable = false;
+        continue;
       }
       if (hasLatin && hasConfusable) return true;
     }
@@ -4380,7 +4380,7 @@ var MK_ENGINE = (function () {
    */
   function computeSuperhumanMeta(catId, state, ctx, addr) {
     var split = MK_TAXONOMY.getSplitForCategory(catId);
-    var splitLabel = MK_CONFIG.SUPERHUMAN_SPLIT_INBOX ? MK_TAXONOMY.getSplitLabelName(split) : null;
+    var splitLabel = (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX && split) ? MK_TAXONOMY.getSplitLabelName(split) : null;
     var mem = ctx && ctx.memory;
     var prof = (mem && addr && addr.email) ? mem.getSenderProfile(addr.email, addr.baseEmail) : null;
 
@@ -4593,7 +4593,15 @@ var MK_GMAIL = (function () {
   var PROP_CONTACTS_TS = 'MK_CONTACTS_UPDATED_AT';
   var PROP_STATS = 'MK_STATS_JSON';
   var PROP_DAILY_STATS = 'MK_DAILY_STATS_JSON';
-  var CACHE_LABELS_KEY = 'MK_LABEL_MAP_V5';
+  var CACHE_LABELS_PREFIX = 'MK_LABEL_MAP_V51_';
+
+  function getLabelCacheKey() {
+    var splitsOnly = (MK_CONFIG.isSplitsOnlyMode && MK_CONFIG.isSplitsOnlyMode()) ? '1' : '0';
+    var wfCount = MK_TAXONOMY.getActiveWorkflowIds ? MK_TAXONOMY.getActiveWorkflowIds().length : 0;
+    return CACHE_LABELS_PREFIX + String(MK_CONFIG.PRESET || 'SUPERHUMAN') + '_' +
+      String(MK_CONFIG.LANGUAGE || 'tr') + '_' + splitsOnly + '_' +
+      (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX ? '1' : '0') + '_' + wfCount;
+  }
 
   var cachedSelfEmail = null;
 
@@ -4624,7 +4632,7 @@ var MK_GMAIL = (function () {
   }
 
   function invalidateLabelCache() {
-    try { var c = getCache(); if (c) c.remove(CACHE_LABELS_KEY); } catch (e) {}
+    try { var c = getCache(); if (c) c.remove(getLabelCacheKey()); } catch (e) {}
   }
 
   function utf8ByteLength(str) {
@@ -4632,17 +4640,22 @@ var MK_GMAIL = (function () {
   }
 
   /**
-   * Tüm 28 kategori + 6 iş akışı etiketini + renkli üst klasörü oluşturur,
-   * syncColors=true iken mevcut renksiz/eski renkli etiketleri Gmail API patch() ile anında renklendirir!
+   * Aktif PRESET'e göre renkli etiketleri oluşturur/yama yapar:
+   *   - 'SUPERHUMAN' / 'INBOX_ZERO' -> Sadece 15 temiz etiket (7 Split + Kırmızı Phishing + 5 pratik aksiyon + 2 üst klasör!)
+   *   - 'PRO'                       -> Tüm 48 renkli etiket (28 kategori + 7 Split + 11 iş akışı + 2 üst klasör!)
    */
   function ensureAllLabels(forceRefresh, syncColors) {
     var result = { byName: Object.create(null), byId: Object.create(null), ourLabelIds: Object.create(null), patchedColors: 0 };
+    var cacheKey = getLabelCacheKey();
+    var activeCatIds = MK_TAXONOMY.getActiveCategoryIds ? MK_TAXONOMY.getActiveCategoryIds() : MK_TAXONOMY.IDS;
+    var activeWfIds = MK_TAXONOMY.getActiveWorkflowIds ? MK_TAXONOMY.getActiveWorkflowIds() : MK_TAXONOMY.WORKFLOW_IDS;
+    var splitsOnly = MK_CONFIG.isSplitsOnlyMode ? MK_CONFIG.isSplitsOnlyMode() : Boolean(MK_CONFIG.SUPERHUMAN_SPLITS_ONLY);
 
     if (hasAdvancedApi()) {
       var cache = getCache();
       if (!forceRefresh && !syncColors && cache) {
         try {
-          var cachedJson = cache.get(CACHE_LABELS_KEY);
+          var cachedJson = cache.get(cacheKey);
           if (cachedJson) {
             var parsed = JSON.parse(cachedJson);
             if (parsed && parsed.byName && parsed.ourLabelIds) return parsed;
@@ -4659,11 +4672,11 @@ var MK_GMAIL = (function () {
         if (existing[i].color) existingColorByName[existing[i].name] = existing[i].color;
       }
 
-      function createOrColorApiLabel(fullName, colorObj, markAsOursId) {
+      function createOrColorApiLabel(fullName, colorObj, markAsOursId, showIfUnreadOnly) {
         if (!result.byName[fullName]) {
           var payload = {
             name: fullName,
-            labelListVisibility: 'labelShow',
+            labelListVisibility: showIfUnreadOnly ? 'labelShowIfUnread' : 'labelShow',
             messageListVisibility: 'show',
             color: colorObj
           };
@@ -4694,38 +4707,38 @@ var MK_GMAIL = (function () {
 
       var activePrefix = MK_TAXONOMY.getActivePrefix();
       if (activePrefix) {
-        createOrColorApiLabel(activePrefix, MK_TAXONOMY.PARENT_COLOR, null);
+        createOrColorApiLabel(activePrefix, MK_TAXONOMY.PARENT_COLOR, null, false);
       }
 
-      for (var j = 0; j < MK_TAXONOMY.IDS.length; j++) {
-        var catId = MK_TAXONOMY.IDS[j];
+      for (var j = 0; j < activeCatIds.length; j++) {
+        var catId = activeCatIds[j];
         var cat = MK_TAXONOMY.CATEGORIES[catId];
-        createOrColorApiLabel(MK_TAXONOMY.getFullLabelName(catId), cat.color, catId);
+        createOrColorApiLabel(MK_TAXONOMY.getFullLabelName(catId), cat.color, catId, catId === 'PHISHING_SUSPECT');
       }
 
-      for (var w = 0; w < MK_TAXONOMY.WORKFLOW_IDS.length; w++) {
-        var wfId = MK_TAXONOMY.WORKFLOW_IDS[w];
+      for (var w = 0; w < activeWfIds.length; w++) {
+        var wfId = activeWfIds[w];
         var wf = MK_TAXONOMY.WORKFLOW_LABELS[wfId];
         var markId = (wfId === 'BLACKHOLE' || wfId === 'SCREENER') ? wfId : null;
-        createOrColorApiLabel(MK_TAXONOMY.getWorkflowLabelName(wfId), wf.color, markId);
+        createOrColorApiLabel(MK_TAXONOMY.getWorkflowLabelName(wfId), wf.color, markId, wfId === 'FOLLOWUP_DUE');
       }
 
       // Superhuman Split Inbox: 1 üst klasör + 7 renkli Split akışı (Split/VIP, İnsanlar, Takvim, Docs & Kod...)
       if (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX) {
         var splitPrefix = MK_TAXONOMY.getSplitPrefix();
         if (splitPrefix) {
-          createOrColorApiLabel(splitPrefix, MK_TAXONOMY.SPLIT_PARENT_COLOR, null);
+          createOrColorApiLabel(splitPrefix, MK_TAXONOMY.SPLIT_PARENT_COLOR, null, false);
         }
         for (var sp = 0; sp < MK_TAXONOMY.SPLIT_IDS.length; sp++) {
           var splitId = MK_TAXONOMY.SPLIT_IDS[sp];
           var splitObj = MK_TAXONOMY.SPLITS[splitId];
-          var splitMark = MK_CONFIG.SUPERHUMAN_SPLITS_ONLY ? splitId : null;
-          createOrColorApiLabel(MK_TAXONOMY.getSplitLabelName(splitId), splitObj.color, splitMark);
+          var splitMark = splitsOnly ? splitId : null;
+          createOrColorApiLabel(MK_TAXONOMY.getSplitLabelName(splitId), splitObj.color, splitMark, false);
         }
       }
 
       if (cache) {
-        try { cache.put(CACHE_LABELS_KEY, JSON.stringify(result), 21600); } catch (e) {}
+        try { cache.put(cacheKey, JSON.stringify(result), 21600); } catch (e) {}
       }
       return result;
     }
@@ -4741,15 +4754,15 @@ var MK_GMAIL = (function () {
       result.byName[fbPrefix] = GmailApp.createLabel(fbPrefix);
     }
 
-    for (var k = 0; k < MK_TAXONOMY.IDS.length; k++) {
-      var cid = MK_TAXONOMY.IDS[k];
+    for (var k = 0; k < activeCatIds.length; k++) {
+      var cid = activeCatIds[k];
       var name = MK_TAXONOMY.getFullLabelName(cid);
       if (!result.byName[name]) result.byName[name] = GmailApp.createLabel(name);
       result.ourLabelIds[name] = cid;
     }
 
-    for (var w2 = 0; w2 < MK_TAXONOMY.WORKFLOW_IDS.length; w2++) {
-      var wfid2 = MK_TAXONOMY.WORKFLOW_IDS[w2];
+    for (var w2 = 0; w2 < activeWfIds.length; w2++) {
+      var wfid2 = activeWfIds[w2];
       var wname = MK_TAXONOMY.getWorkflowLabelName(wfid2);
       if (!result.byName[wname]) result.byName[wname] = GmailApp.createLabel(wname);
       if (wfid2 === 'BLACKHOLE' || wfid2 === 'SCREENER') result.ourLabelIds[wname] = wfid2;
@@ -4764,7 +4777,7 @@ var MK_GMAIL = (function () {
         var sid2 = MK_TAXONOMY.SPLIT_IDS[sp2];
         var sname = MK_TAXONOMY.getSplitLabelName(sid2);
         if (!result.byName[sname]) result.byName[sname] = GmailApp.createLabel(sname);
-        if (MK_CONFIG.SUPERHUMAN_SPLITS_ONLY) result.ourLabelIds[sname] = sid2;
+        if (splitsOnly) result.ourLabelIds[sname] = sid2;
       }
     }
     return result;
@@ -5009,7 +5022,8 @@ var MK_GMAIL = (function () {
   }
 
   function isAutoArchiveSplit(splitId) {
-    if (!MK_CONFIG.SUPERHUMAN_INBOX_ZERO_MODE || !splitId) return false;
+    var inboxZero = MK_CONFIG.isInboxZeroMode ? MK_CONFIG.isInboxZeroMode() : Boolean(MK_CONFIG.SUPERHUMAN_INBOX_ZERO_MODE);
+    if (!inboxZero || !splitId) return false;
     var arr = MK_CONFIG.SUPERHUMAN_AUTO_ARCHIVE_SPLITS || [];
     for (var i = 0; i < arr.length; i++) {
       if (arr[i] === splitId) return true;
@@ -5017,14 +5031,23 @@ var MK_GMAIL = (function () {
     return false;
   }
 
-  function getReplyClearLabelIds(labelRegistry) {
+  function getReplyClearLabelNames() {
     var clearWfs = ['AWAITING_REPLY', 'FOLLOWUP_DUE']
       .concat(MK_TAXONOMY.SNOOZE_IDS || [])
       .concat(MK_TAXONOMY.REMIND_IDS || []);
-    var ids = [];
+    var names = [];
     for (var i = 0; i < clearWfs.length; i++) {
       var nm = MK_TAXONOMY.getWorkflowLabelName(clearWfs[i]);
-      if (nm && labelRegistry.byName[nm]) ids.push(labelRegistry.byName[nm]);
+      if (nm) names.push(nm);
+    }
+    return names;
+  }
+
+  function getReplyClearLabelIds(labelRegistry) {
+    var names = getReplyClearLabelNames();
+    var ids = [];
+    for (var i = 0; i < names.length; i++) {
+      if (labelRegistry.byName[names[i]]) ids.push(labelRegistry.byName[names[i]]);
     }
     return ids;
   }
@@ -5032,78 +5055,73 @@ var MK_GMAIL = (function () {
   function applyDecisionApi(threadId, decision, labelRegistry, memorySession) {
     if (MK_CONFIG.DRY_RUN || decision.ignored) return;
 
-    var addLabelIds = [];
-    var removeLabelIds = [];
-
-    // 28 detaylı kategori etiketi (SUPERHUMAN_SPLITS_ONLY=false ise veya özel workflow/Kara Delik/Screener ise)
-    if (!MK_CONFIG.SUPERHUMAN_SPLITS_ONLY || decision.workflowLabel) {
-      var primaryId = labelRegistry.byName[decision.label];
-      if (primaryId) addLabelIds.push(primaryId);
-
-      if (decision.secondaryLabel && labelRegistry.byName[decision.secondaryLabel]) {
-        addLabelIds.push(labelRegistry.byName[decision.secondaryLabel]);
-      }
-    }
-
-    // Superhuman 7-Split Inbox etiketi (Split/VIP, Split/İnsanlar, Split/Takvim...)
-    if (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX && decision.splitLabel && labelRegistry.byName[decision.splitLabel]) {
-      addLabelIds.push(labelRegistry.byName[decision.splitLabel]);
-    }
-
-    // Paper Trail: Önemli ek dosyası (.pdf/.docx/.xlsx/.ics/.pkpass) varsa "Ek Dosyalı" çapraz etiketi ekle
-    if (MK_CONFIG.TAG_IMPORTANT_ATTACHMENTS && decision.extracted && decision.extracted.hasImportantAttachment) {
-      var attName = MK_TAXONOMY.getWorkflowLabelName('HAS_ATTACHMENT');
-      if (attName && labelRegistry.byName[attName]) addLabelIds.push(labelRegistry.byName[attName]);
-    }
+    var splitsOnly = MK_CONFIG.isSplitsOnlyMode ? MK_CONFIG.isSplitsOnlyMode() : Boolean(MK_CONFIG.SUPERHUMAN_SPLITS_ONLY);
+    // ROUND-6 FIX (#1): PHISHING_SUSPECT ve özel workflow'lar sade modda bile HER ZAMAN kırmızı uyarı etiketini alır!
+    var needCategoryLabel = !splitsOnly || Boolean(decision.workflowLabel) || decision.category === 'PHISHING_SUSPECT';
 
     var baseAct = MK_CONFIG.CATEGORY_ACTIONS[decision.category] || {};
     var ov = decision.actionOverride || {};
     var doArchive = ov.archive !== undefined ? ov.archive : (baseAct.archive || isAutoArchiveSplit(decision.split));
     var doMarkRead = ov.markRead !== undefined ? ov.markRead : baseAct.markRead;
+    // ROUND-6 FIX (#2): SUPERHUMAN_STAR_VIP yalnızca VIP_PRIORITY maillerini yıldızlar (OTP veya Phishing ASLA yıldızlanmaz!)
     var doStar = ov.star !== undefined ? ov.star :
-      (baseAct.star || (MK_CONFIG.SUPERHUMAN_STAR_VIP && (decision.split === 'SPLIT_VIP' || decision.urgency === 'CRITICAL')));
+      (baseAct.star || (MK_CONFIG.SUPERHUMAN_STAR_VIP && decision.category === 'VIP_PRIORITY'));
 
-    if (doArchive) removeLabelIds.push('INBOX');
-    if (doMarkRead) removeLabelIds.push('UNREAD');
-    if (doStar) addLabelIds.push('STARRED');
+    function buildModifyBody(reg) {
+      var addIds = [];
+      var remIds = [];
 
-    // Superhuman Akıllı Yanıt Temizleyici: Yeni gelen mesajda eski Yanıt Bekleyen, Takip, Hatırlat & Ertele etiketlerini sil!
-    var clearIds = getReplyClearLabelIds(labelRegistry);
-    for (var c = 0; c < clearIds.length; c++) removeLabelIds.push(clearIds[c]);
+      if (needCategoryLabel) {
+        if (reg.byName[decision.label]) addIds.push(reg.byName[decision.label]);
+        if (decision.secondaryLabel && reg.byName[decision.secondaryLabel]) addIds.push(reg.byName[decision.secondaryLabel]);
+      }
+
+      if (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX && decision.splitLabel && reg.byName[decision.splitLabel]) {
+        addIds.push(reg.byName[decision.splitLabel]);
+      }
+
+      if (MK_CONFIG.TAG_IMPORTANT_ATTACHMENTS && decision.extracted && decision.extracted.hasImportantAttachment) {
+        var attName = MK_TAXONOMY.getWorkflowLabelName('HAS_ATTACHMENT');
+        if (attName && reg.byName[attName]) addIds.push(reg.byName[attName]);
+      }
+
+      if (doArchive) remIds.push('INBOX');
+      if (doMarkRead) remIds.push('UNREAD');
+      if (doStar) addIds.push('STARRED');
+
+      var clearIds = getReplyClearLabelIds(reg);
+      for (var c = 0; c < clearIds.length; c++) remIds.push(clearIds[c]);
+      return { addLabelIds: addIds, removeLabelIds: remIds };
+    }
+
     if (memorySession && threadId) {
       if (memorySession.hasSnooze && memorySession.hasSnooze(threadId)) memorySession.clearSnooze(threadId);
       if (memorySession.hasReminder && memorySession.hasReminder(threadId)) memorySession.clearReminder(threadId);
     }
 
-    if (addLabelIds.length === 0 && removeLabelIds.length === 0) return;
+    var body = buildModifyBody(labelRegistry);
+    if (body.addLabelIds.length === 0 && body.removeLabelIds.length === 0) return;
 
     try {
-      Gmail.Users.Threads.modify({
-        addLabelIds: addLabelIds,
-        removeLabelIds: removeLabelIds
-      }, 'me', threadId);
+      Gmail.Users.Threads.modify(body, 'me', threadId);
     } catch (e) {
+      // ROUND-6 FIX (#3): Stale cache yenilemesinde hem addLabelIds hem removeLabelIds taze registry ile yeniden üretilir!
       invalidateLabelCache();
       var refreshed = ensureAllLabels(true);
-      var retryAdd = [];
-      if ((!MK_CONFIG.SUPERHUMAN_SPLITS_ONLY || decision.workflowLabel) && refreshed.byName[decision.label]) {
-        retryAdd.push(refreshed.byName[decision.label]);
+      var retryBody = buildModifyBody(refreshed);
+      if (retryBody.addLabelIds.length > 0 || retryBody.removeLabelIds.length > 0) {
+        Gmail.Users.Threads.modify(retryBody, 'me', threadId);
       }
-      if (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX && decision.splitLabel && refreshed.byName[decision.splitLabel]) {
-        retryAdd.push(refreshed.byName[decision.splitLabel]);
-      }
-      if (doStar) retryAdd.push('STARRED');
-      Gmail.Users.Threads.modify({
-        addLabelIds: retryAdd,
-        removeLabelIds: removeLabelIds
-      }, 'me', threadId);
     }
   }
 
   function applyDecisionFallback(thread, decision, labelRegistry, memorySession) {
     if (MK_CONFIG.DRY_RUN || decision.ignored) return;
 
-    if (!MK_CONFIG.SUPERHUMAN_SPLITS_ONLY || decision.workflowLabel) {
+    var splitsOnly = MK_CONFIG.isSplitsOnlyMode ? MK_CONFIG.isSplitsOnlyMode() : Boolean(MK_CONFIG.SUPERHUMAN_SPLITS_ONLY);
+    var needCategoryLabel = !splitsOnly || Boolean(decision.workflowLabel) || decision.category === 'PHISHING_SUSPECT';
+
+    if (needCategoryLabel) {
       var primaryLbl = labelRegistry.byName[decision.label];
       if (primaryLbl) thread.addLabel(primaryLbl);
       if (decision.secondaryLabel && labelRegistry.byName[decision.secondaryLabel]) {
@@ -5115,18 +5133,32 @@ var MK_GMAIL = (function () {
       thread.addLabel(labelRegistry.byName[decision.splitLabel]);
     }
 
+    if (MK_CONFIG.TAG_IMPORTANT_ATTACHMENTS && decision.extracted && decision.extracted.hasImportantAttachment) {
+      var attName = MK_TAXONOMY.getWorkflowLabelName('HAS_ATTACHMENT');
+      if (attName && labelRegistry.byName[attName]) thread.addLabel(labelRegistry.byName[attName]);
+    }
+
     var baseAct = MK_CONFIG.CATEGORY_ACTIONS[decision.category] || {};
     var ov = decision.actionOverride || {};
     var doArchive = ov.archive !== undefined ? ov.archive : (baseAct.archive || isAutoArchiveSplit(decision.split));
     var doMarkRead = ov.markRead !== undefined ? ov.markRead : baseAct.markRead;
     var doStar = ov.star !== undefined ? ov.star :
-      (baseAct.star || (MK_CONFIG.SUPERHUMAN_STAR_VIP && (decision.split === 'SPLIT_VIP' || decision.urgency === 'CRITICAL')));
+      (baseAct.star || (MK_CONFIG.SUPERHUMAN_STAR_VIP && decision.category === 'VIP_PRIORITY'));
 
     if (doArchive) thread.moveToArchive();
     if (doMarkRead) thread.markRead();
     if (doStar) {
       var msg = getLatestIncomingMessage(thread);
       if (msg) msg.star();
+    }
+
+    // ROUND-6 FIX (#3): Yedek modda da yanıt geldiğinde eski Ertele/Hatırlat/Yanıt Bekleyen etiketlerini temizle!
+    var clearNames = getReplyClearLabelNames();
+    for (var c = 0; c < clearNames.length; c++) {
+      var cLbl = labelRegistry.byName[clearNames[c]];
+      if (cLbl && thread.removeLabel) {
+        try { thread.removeLabel(cLbl); } catch (e) {}
+      }
     }
 
     if (memorySession && thread.getId) {
@@ -5402,17 +5434,21 @@ var MK_GMAIL = (function () {
         if (!lblName) continue;
         var threads = GmailApp.search('in:inbox label:"' + lblName + '"', 0, 30);
         for (var i = 0; i < threads.length; i++) {
-          var wakeMs = computeSnoozeWakeTime(wfId, nowMs);
-          mem.scheduleSnooze(threads[i].getId(), wakeMs, wfId);
+          var tid = threads[i].getId();
+          // ROUND-6 FIX (#5): Zaten ertelenmiş bir yazışmanın uyanma vaktini her turda ileri öteleme!
+          if (!mem.hasSnooze(tid)) {
+            var wakeMs = computeSnoozeWakeTime(wfId, nowMs);
+            mem.scheduleSnooze(tid, wakeMs, wfId);
+            snoozed++;
+          }
           toArchive.push(threads[i]);
-          snoozed++;
         }
       }
       if (snoozed > 0) {
         mem.flush(); // Write-Ahead: çökme olsa bile uyanma zamanı kaydedildi!
-        for (var a = 0; a < toArchive.length; a++) {
-          if (!MK_CONFIG.DRY_RUN) toArchive[a].moveToArchive();
-        }
+      }
+      for (var a = 0; a < toArchive.length; a++) {
+        if (!MK_CONFIG.DRY_RUN) toArchive[a].moveToArchive();
       }
 
       // B) Vakti gelenleri uyandır ve gelen kutusuna okunmamış olarak geri koy!
@@ -5430,7 +5466,10 @@ var MK_GMAIL = (function () {
           mem.clearSnooze(due[d].threadId);
           woken++;
         } catch (errWake) {
-          mem.clearSnooze(due[d].threadId);
+          // ROUND-6 FIX (#4): 429/5xx geçici hatasında ertelemeyi ASLA silme -> sonraki turda tekrar dene!
+          if (!isTransientApiError(errWake)) {
+            mem.clearSnooze(due[d].threadId);
+          }
         }
       }
       if (woken > 0) mem.flush();
@@ -5510,19 +5549,28 @@ var MK_GMAIL = (function () {
           var tMsgs = th.getMessages ? th.getMessages() : [];
           var nonDraftMsgs = [];
           var alreadyHasDraft = false;
+          var hasSelfSent = false;
           for (var m = 0; m < tMsgs.length; m++) {
             if (tMsgs[m].isDraft && tMsgs[m].isDraft()) {
               alreadyHasDraft = true;
             } else {
               nonDraftMsgs.push(tMsgs[m]);
+              if (selfEmail) {
+                var mf = MK_DOMAINS.parseAddress(tMsgs[m].getFrom ? (tMsgs[m].getFrom() || '') : '');
+                if (mf.email === selfEmail) hasSelfSent = true;
+              }
             }
           }
 
+          // ROUND-6 FIX (#8): Gelen maile (henüz yanıtlamadığın) Hatırlat-2Gün koyduğunda yanlışlıkla
+          // "karşı taraf yanıtlamış" sanıp iptal etme! Yalnızca yeni mesaj geldiyse VEYA gönderdiğin maile yanıt geldiyse iptal et!
           var gotReply = false;
           if (nonDraftMsgs.length > 0 && selfEmail) {
             var lastMsg = nonDraftMsgs[nonDraftMsgs.length - 1];
             var lastFrom = MK_DOMAINS.parseAddress(lastMsg.getFrom ? (lastMsg.getFrom() || '') : '');
-            if (lastFrom.email && lastFrom.email !== selfEmail) {
+            var lastIsOther = Boolean(lastFrom.email && lastFrom.email !== selfEmail);
+            var prevCount = due[d].msgCount || 0;
+            if (lastIsOther && (nonDraftMsgs.length > prevCount || hasSelfSent)) {
               gotReply = true;
             }
           }
@@ -5560,7 +5608,10 @@ var MK_GMAIL = (function () {
             triggered++;
           }
         } catch (errRem) {
-          mem.clearReminder(due[d].threadId);
+          // ROUND-6 FIX (#4): Geçici 429/5xx hatasında hatırlatmayı ASLA silme!
+          if (!isTransientApiError(errRem)) {
+            mem.clearReminder(due[d].threadId);
+          }
         }
       }
       if (triggered > 0 || cancelled > 0) mem.flush();
@@ -5572,17 +5623,18 @@ var MK_GMAIL = (function () {
 
   /**
    * Superhuman Sweep (Cmd+K -> Sweep to Inbox Zero!):
-   * Süresi dolmuş OTP (>24 saat), okunmuş eski bültenler (>3g), eski promosyonlar (>7g),
-   * soğuk satış (>3g) ve okunmuş sosyal/sistem bildirimlerini (>3g) güvenle arşive süpürür (HİÇ SİLMEZ!).
+   * ROUND-6 FIX (#6): Hem sade Split modunda (Split/Bülten & Pazarlama, Split/Bildirimler) hem PRO modda (Katman/*) eksiksiz çalışır!
    */
   function sweepInboxZero() {
     var cutoff24h = Math.floor((Date.now() - 24 * 3600 * 1000) / 1000);
+    var spNews = MK_TAXONOMY.getSplitLabelName('SPLIT_NEWS');
+    var spNotif = MK_TAXONOMY.getSplitLabelName('SPLIT_NOTIFICATIONS');
     var rules = [
       { key: 'SECURITY_OTP',  query: 'in:inbox label:"' + MK_TAXONOMY.getFullLabelName('SECURITY_OTP') + '" before:' + cutoff24h },
-      { key: 'NEWS_READ',     query: 'in:inbox is:read label:"' + MK_TAXONOMY.getFullLabelName('NEWS_NEWSLETTER') + '" older_than:3d' },
-      { key: 'PROMOS_OLD',    query: 'in:inbox label:"' + MK_TAXONOMY.getFullLabelName('PROMOTIONS') + '" older_than:7d' },
+      { key: 'NEWS_READ',     query: 'in:inbox is:read (label:"' + MK_TAXONOMY.getFullLabelName('NEWS_NEWSLETTER') + '" OR label:"' + spNews + '") older_than:3d' },
+      { key: 'PROMOS_OLD',    query: 'in:inbox (label:"' + MK_TAXONOMY.getFullLabelName('PROMOTIONS') + '" OR label:"' + spNews + '") older_than:7d' },
       { key: 'COLD_OUTREACH', query: 'in:inbox label:"' + MK_TAXONOMY.getFullLabelName('COLD_OUTREACH') + '" older_than:3d' },
-      { key: 'SOCIAL_READ',   query: 'in:inbox is:read label:"' + MK_TAXONOMY.getFullLabelName('SOCIAL') + '" older_than:3d' },
+      { key: 'SOCIAL_READ',   query: 'in:inbox is:read (label:"' + MK_TAXONOMY.getFullLabelName('SOCIAL') + '" OR label:"' + spNotif + '") older_than:3d' },
       { key: 'SYSTEM_READ',   query: 'in:inbox is:read label:"' + MK_TAXONOMY.getFullLabelName('SYSTEM_AUTO') + '" older_than:3d' }
     ];
 
@@ -5610,12 +5662,13 @@ var MK_GMAIL = (function () {
   /**
    * Superhuman Unsubscribe Radar (Cmd+U):
    * Gelen kutusundaki en gürültülü bülten/promosyon göndericilerini RFC List-Unsubscribe + RFC 8058 1-Tık
-   * bilgisiyle gruplayıp frekansa göre sıralar.
+   * bilgisiyle gruplayıp frekansa göre sıralar (Sade Split & PRO uyumlu!).
    */
   function scanUnsubscribeRadar(maxThreads) {
     var limit = maxThreads || 60;
     var grouped = Object.create(null);
-    var q = 'in:inbox (label:"' + MK_TAXONOMY.getFullLabelName('NEWS_NEWSLETTER') +
+    var spNews = MK_TAXONOMY.getSplitLabelName('SPLIT_NEWS');
+    var q = 'in:inbox (label:"' + spNews + '" OR label:"' + MK_TAXONOMY.getFullLabelName('NEWS_NEWSLETTER') +
             '" OR label:"' + MK_TAXONOMY.getFullLabelName('PROMOTIONS') + '" OR unsubscribe)';
 
     try {
@@ -5845,6 +5898,7 @@ var MK_GMAIL = (function () {
     fetchNewMessageIdsViaApi: fetchNewMessageIdsViaApi,
     applyDecisionApi: applyDecisionApi,
     applyDecisionFallback: applyDecisionFallback,
+    getReplyClearLabelNames: getReplyClearLabelNames,
     getReplyClearLabelIds: getReplyClearLabelIds,
     refreshRepliedContacts: refreshRepliedContacts,
     ensureContactsFresh: ensureContactsFresh,
@@ -5874,36 +5928,30 @@ var MK_GMAIL = (function () {
 // ----------------------------------------------------------------------------
 
 /**
- * MailKatman v5.0 (Superhuman Edition) — Modül 08: Ana Giriş Noktaları, 7/24 Kuyruk İşçisi & Superhuman Otomasyonları
+ * MailKatman v5.1 (Practical Superhuman Edition) — Modül 08: Sade 1-Tık Giriş & 7/24 Kuyruk İşçisi
  *
- * Apps Script üst menüsünden doğrudan çalıştırabileceğin fonksiyonlar:
- *   1) superhumanModunuAc()   -> 1-Tık SUPERHUMAN KURULUMU: 48 renkli etiket (7 Split + 28 Kategori + 11 İş Akışı),
- *                                7/24 tetikleyici + Gmail Çoklu Gelen Kutusu & Klavye Kısayolu Kurulum Kartı maili!
- *   2) kurulumYap()           -> Standart 1-tık kurulum: 48 renkli etiket, 20x L1+L2 hafıza & 7/24 tetikleyici.
- *   3) mailleriAyir()         -> 7/24 arka plan ana işçisi (sıfır-kayıplı kuyruk + delta sync + 10dk Snooze/Remind-Me).
- *   4) ornekTestEt()          -> Son 10 gelen maili DEĞİŞTİRMEDEN test eder (Split, İlişki, Güven, Aciliyet, Çıkarım).
- *   5) inboxZeroTemizle()     -> Superhuman Sweep (Cmd+K): Eski OTP/bülten/promosyon/soğuk satışı arşive süpürür!
- *   6) abonelikRaporu()       -> Superhuman Abonelik Radarı (Cmd+U): En gürültülü göndericiler + 1-Tık çıkış panosu!
- *   7) hatirlatmaIsle()       -> Superhuman Remind-Me (Hatırlat-2Gün/5Gün) + otomatik nazik takip taslağı!
- *   8) ertelemeIsle()         -> Superhuman 4-Kademeli Snooze (Akşam / Yarın / HaftaSonu / Haftaya)!
- *   9) renkleriGuncelle()     -> Tüm 48 etiketin resmi Gmail renklerini anında uygular/düzeltir.
- *  10) gecmisiTara()          -> Gelen kutusundaki eski mailleri parti parti sınıflandırır.
- *  11) geriBildirimOgren()    -> Gmail'de elinle değiştirdiğin etiketlerden göndericileri & domainleri öğrenir.
- *  12) karaDelikIsle()        -> "Katman/Kara Delik" etiketine attığın göndericileri ömür boyu susturur.
- *  13) yanitBekleyenleriTara()-> Yanıt gelmeyen giden maillerini "Yanıt Bekleyen" olarak işaretler.
- *  14) eskiMailleriTemizle()  -> Eski OTP, promosyon ve soğuk satış maillerini arşivler.
- *  15) gunlukOzetGonder()     -> Zengin HTML günlük özet + 1-tıkla Abonelikten Çık listesi yollar.
- *  16) hafizaYedekle()        -> Tüm L1+L2 (300.000+) hafızanı Google Drive'a JSON olarak yedekler.
- *  17) hafizaGeriYukle()      -> Google Drive yedeğinden tüm hafızayı geri yükler.
- *  18) durumRaporu()          -> Toplam işlenen, Split/Hafıza doluluğu, Snooze/Remind-Me & hız raporu.
- *  19) durdur()               -> Tüm MailKatman tetikleyicilerini temizce durdurur.
- *  20) etiketleriTemizle()    -> Sadece Katman/* ve Split/* etiketlerini kaldırır (maillerine dokunmaz).
+ * NORMAL KULLANIMDA SADECE BU 3 FONKSİYONU BİLMEN YETERLİ:
+ *   1) baslat()        -> TEK TIKLA KURULUM! (15 temiz renkli etiket + 7/24 motor + Gmail Superhuman Kurulum Kartı!)
+ *   2) testEt()        -> Son 10 mailini DEĞİŞTİRMEDEN dene, motorun ne karar verdiğini gör.
+ *   3) supur()         -> Superhuman Sweep: Eski OTP/bülten/promosyonları tek tıkla güvenle arşive süpür!
+ *
+ * Ek Araçlar:
+ *   abonelikRaporu(), renkleriGuncelle(), gecmisiTara(), durumRaporu(), durdur(), etiketleriTemizle()
  */
 
 var MK_MANAGED_HANDLERS = {
   mailleriAyir: true,
   gunlukBakimYap: true
 };
+
+/** TEK TIKLA BAŞLAT (En pratik giriş noktası!) */
+function baslat() { superhumanModunuAc(); }
+
+/** GÜVENLİ ÖNİZLEME (Son 10 maili değiştirmeden test eder) */
+function testEt() { ornekTestEt(); }
+
+/** TEK TIKLA INBOX ZERO SÜPÜRME (Eski OTP/bülten/promosyonu arşive alır) */
+function supur() { return inboxZeroTemizle(); }
 
 /**
  * TEK TIKLA SUPERHUMAN DENEYİMİ:
@@ -6321,13 +6369,13 @@ function durumRaporu() {
     if (fn === 'gunlukBakimYap') activeDaily++;
   }
 
-  Logger.log('=== MailKatman v5.0 (Superhuman Edition) Durum & 20x Hafıza Raporu ===');
+  Logger.log('=== MailKatman v5.1 (' + (MK_CONFIG.PRESET || 'SUPERHUMAN') + ') Durum & 20x Hafıza Raporu ===');
+  Logger.log('Aktif Hazır Mod      : ' + (MK_CONFIG.PRESET || 'SUPERHUMAN') + ' (' + MK_TAXONOMY.getTotalColoredLabelCount() + ' renkli etiket · Inbox Zero: ' + (MK_CONFIG.isInboxZeroMode() ? 'AÇIK' : 'KAPALI') + ')');
   Logger.log('7/24 Ana Tetikleyici : ' + (activeMain > 0 ? 'AKTİF (' + activeMain + ')' : 'DURDURULMUŞ'));
   Logger.log('Günlük Bakım         : ' + (activeDaily > 0 ? 'AKTİF' : 'PASİF'));
-  Logger.log('Superhuman Split     : ' + (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX ? 'AÇIK (7 Split Akışı · Inbox Zero: ' + (MK_CONFIG.SUPERHUMAN_INBOX_ZERO_MODE ? 'AÇIK' : 'KAPALI') + ')' : 'KAPALI'));
   Logger.log('Erken Çıkış Modu     : ' + (MK_CONFIG.STRICT_EARLY_EXIT ? '%100 Sıfır-Gövde Erken Çıkış (AÇIK)' : 'Tembel Gövde Yedekli'));
-  Logger.log('Adaptör Modu         : ' + (MK_GMAIL.hasAdvancedApi() ? 'Gmail API (Sıfır-Kayıplı Delta Sync + ' + MK_TAXONOMY.getTotalColoredLabelCount() + ' Renkli Etiket)' : 'GmailApp Yedek Mod'));
-  Logger.log('Motor Kapasitesi     : ' + MK_TAXONOMY.IDS.length + ' kategori + ' + MK_TAXONOMY.SPLIT_IDS.length + ' Split + ' + MK_TAXONOMY.WORKFLOW_IDS.length + ' iş akışı · ' + MK_DOMAINS.DOMAIN_COUNT + ' domain · ' + MK_PATTERNS.PATTERN_COUNT + ' kalıp');
+  Logger.log('Adaptör Modu         : ' + (MK_GMAIL.hasAdvancedApi() ? 'Gmail API (Sıfır-Kayıplı Delta Sync + Renkli Etiket)' : 'GmailApp Yedek Mod'));
+  Logger.log('Motor Kapasitesi     : ' + MK_TAXONOMY.IDS.length + ' iç kategori -> ' + MK_TAXONOMY.SPLIT_IDS.length + ' Split · ' + MK_DOMAINS.DOMAIN_COUNT + ' domain · ' + MK_PATTERNS.PATTERN_COUNT + ' kalıp');
   Logger.log('20x Çift Katman Hafıza: ' + ms.totalRecords + ' kayıt (L1: ' + ms.l1Records + ' · L2 Drive: ' + (ms.l2Enabled ? 'AKTİF ~300.000+ kapasite' : 'PASİF') + ' · ' + ms.activeShards + '/' + ms.maxShards + ' shard · ' + ms.usedKb + ' KB / ' + ms.budgetKb + ' KB)');
   Logger.log('  └ Kişiler: ' + ms.contacts + ' | Öğrenilen: ' + ms.learned + ' | Domainler: ' + ms.domains + ' | Profiller: ' + ms.profiles + ' | Kara Delik: ' + ms.blackhole + ' | Screener: ' + ms.screener + ' | Erteleme: ' + ms.snooze + ' | Hatırlatma: ' + (ms.reminders || 0));
   Logger.log('Bekleyen Kuyruk      : ' + queue.length + ' mesaj');
@@ -6586,6 +6634,8 @@ function runFallbackWorker(runStart, maxCount, searchQuery) {
   var batchStats = { processed: 0, earlyExits: 0, bodyInspections: 0, engineMs: 0, byCategory: {}, samples: [], unsubs: [], alerts: [] };
   var offset = 0;
   var pageSize = Math.min(maxCount, 50);
+  var memoryCleared = false;
+  var clearNames = MK_GMAIL.getReplyClearLabelNames();
 
   while (batchStats.processed < maxCount && offset < 400) {
     if ((Date.now() - runStart) > MK_CONFIG.MAX_EXECUTION_MS) break;
@@ -6603,7 +6653,22 @@ function runFallbackWorker(runStart, maxCount, searchQuery) {
         for (var l = 0; l < tLabels.length; l++) {
           if (labels.ourLabelIds[tLabels[l].getName()]) { hasOurs = true; break; }
         }
-        if (hasOurs) continue;
+        if (hasOurs) {
+          // ROUND-6 FIX (#7): Yedek modda da zaten etiketli yazışmaya yeni yanıt gelince eski Ertele/Hatırlat etiketlerini temizle!
+          var latestChk = MK_GMAIL.getLatestIncomingMessage(thread);
+          if (latestChk) {
+            for (var c = 0; c < clearNames.length; c++) {
+              var cLbl = labels.byName[clearNames[c]];
+              if (cLbl && !MK_CONFIG.DRY_RUN && thread.removeLabel) {
+                try { thread.removeLabel(cLbl); } catch (e) {}
+              }
+            }
+            var tidChk = thread.getId ? thread.getId() : '';
+            if (tidChk && mem.hasSnooze(tidChk)) { mem.clearSnooze(tidChk); memoryCleared = true; }
+            if (tidChk && mem.hasReminder(tidChk)) { mem.clearReminder(tidChk); memoryCleared = true; }
+          }
+          continue;
+        }
       }
 
       var latestMsg = MK_GMAIL.getLatestIncomingMessage(thread);
@@ -6635,8 +6700,10 @@ function runFallbackWorker(runStart, maxCount, searchQuery) {
     if (threads.length < pageSize) break;
   }
 
-  if (batchStats.processed > 0) {
+  if (batchStats.processed > 0 || memoryCleared) {
     mem.flush();
+  }
+  if (batchStats.processed > 0) {
     MK_GMAIL.recordStats(batchStats);
     Logger.log('MailKatman (Yedek Mod): ' + batchStats.processed + ' mail ayrıldı (' + (Date.now() - runStart) + ' ms).');
   }

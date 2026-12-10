@@ -318,18 +318,35 @@ var MK_AC = (function () {
   }
 
   /**
-   * Aynı metinde Latin + Kiril/Yunan harfleri kasıtlı karıştırılmışsa (homoglif phishing!) tespit eder.
+   * ROUND-6 FIX (#11 & #12):
+   * - Önce RFC 2047 (=?UTF-8?B?...?=) çözer ve zero-width karakterleri (\u200B, \u00AD vb.) temizler!
+   * - Yalnızca AYNI KELİME içinde Latin + Kiril/Yunan karıştırılmışsa ("Gаrаnti", "PаyPаl") true döner!
+   *   Böylece "β-release v2.0", "Δ latency" veya "Привет Alex" gibi meşru maillerde SIFIR yanlış alarm!
    */
   function hasMixedScriptHomoglyph(str) {
     if (!str) return false;
+    var s = String(str);
+    if (s.indexOf('=?') !== -1) s = decodeRfc2047(s);
+
     var hasLatin = false;
     var hasConfusable = false;
-    for (var i = 0; i < str.length; i++) {
-      var code = str.charCodeAt(i);
-      if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
+    for (var i = 0; i < s.length; i++) {
+      var code = s.charCodeAt(i);
+      // Zero-width / soft-hyphen gizleme karakterlerini bellek ayırmadan atla
+      if (code === 0x00AD || (code >= 0x200B && code <= 0x200F) || code === 0xFEFF) continue;
+      var isLatin = (code >= 65 && code <= 90) || (code >= 97 && code <= 122) ||
+                    (code >= 0x00C0 && code <= 0x024F);
+      var isConf = (code >= 0x0400 && code <= 0x04FF) || (code >= 0x0370 && code <= 0x03FF);
+
+      if (isLatin) {
         hasLatin = true;
-      } else if ((code >= 0x0400 && code <= 0x04FF) || (code >= 0x0370 && code <= 0x03FF)) {
+      } else if (isConf) {
         hasConfusable = true;
+      } else {
+        // Kelime sınırı (boşluk, tire, noktalama vb.) -> yeni kelime için sayaçları sıfırla
+        hasLatin = false;
+        hasConfusable = false;
+        continue;
       }
       if (hasLatin && hasConfusable) return true;
     }

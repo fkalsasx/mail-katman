@@ -1,151 +1,102 @@
 /**
- * MailKatman v5.0.0 (Superhuman Edition) — Browser Playground Engine Bundle
+ * MailKatman v5.1.0 (Practical Superhuman Edition) — Browser Playground Engine Bundle
  * Runs the EXACT same zero-AI 9-layer Split Inbox engine 100% locally in your browser.
  */
 (function (root) {
 
 // --- 01_Config.gs ---
 /**
- * MailKatman v5.0 (Superhuman Edition) — Sıfır Yapay Zekalı, 9 Katmanlı, 28 Kategorili + 7 Split Inbox + 20x Dev Hafızalı 7/24 Motor
- * Modül 01: Kullanıcı Ayarları, Superhuman Split Inbox, Remind-Me, 4-Kademeli Snooze & Inbox Zero
+ * MailKatman v5.1 (Practical Superhuman Edition) — Sıfır Yapay Zekalı, 7/24 Gmail Motoru
+ * Modül 01: Sade Kullanıcı Ayarları (Tek Satırda Mod Seç, Tek Tıkla baslat() Çalıştır!)
  */
 
 var MK_CONFIG = {
-  // Etiket dili: 'tr' ("Katman/Haber & Bülten", "Split/VIP") veya 'en' ("Layer/News & Newsletters", "Split/VIP")
+  // =========================================================================
+  // SADECE BU 3 SATIRA BAKMAN YETERLİ!
+  // =========================================================================
+
+  // 1) HAZIR MOD SEÇ (Tek kelime!):
+  //    'SUPERHUMAN' -> (ÖNERİLEN / SADE!) Sadece 15 temiz renkli etiket (7 Split + Kırmızı Phishing + 5 pratik aksiyon).
+  //                    Arka planda 28 kategorilik 9 katmanlı motor tam güç çalışır, kenar çubuğun tertemiz kalır!
+  //    'INBOX_ZERO' -> SUPERHUMAN ile aynı + Bülten & Bildirimleri otomatik arşive alır (Gelen Kutusu hep sıfır!).
+  //    'PRO'        -> Tüm 48 renkli etiket (28 detay kategori + 7 Split + 11 iş akışı).
+  PRESET: 'SUPERHUMAN',
+
+  // 2) Etiket dili: 'tr' veya 'en'
   LANGUAGE: 'tr',
 
-  // Gmail sol menüdeki ana klasör (üst etiket) adı.
+  // 3) En önemli kişiler ve şirket domainleri (her zaman Split/VIP + Yıldızlı!)
+  VIP_SENDERS: [],
+  VIP_DOMAINS: [],
+
+  // =========================================================================
+  // İLERİ DÜZEY AYARLAR (Dokunmana gerek yok — hepsi hazır optimize!)
+  // =========================================================================
   LABEL_PREFIX: 'Katman',
-
-  // =========================================================================
-  // SUPERHUMAN EDITION MODU (Split Inbox + Inbox Zero + 4-Kademe Snooze + Remind-Me!)
-  // =========================================================================
-  // Split Inbox: Her maili 28 detay kategorisine ek olarak 7 tertemiz Superhuman akışına ayırır:
-  //   Split/VIP · Split/İnsanlar · Split/Takvim · Split/Docs & Kod · Split/Finans & Takip · Split/Bülten & Pazarlama · Split/Bildirimler
-  SUPERHUMAN_SPLIT_INBOX: true,
   SPLIT_PREFIX: 'Split',
-
-  // true yaparsan sadece 7 Superhuman Split etiketi uygulanır (28 alt klasörü gizler — ultra minimalist görünüm!).
-  // false (varsayılan): Hem 7 Split Inbox hem 28 detaylı Katman etiketi birlikte çalışır!
-  SUPERHUMAN_SPLITS_ONLY: false,
-
-  // Inbox Zero Modu (true = Bülten, Promosyon, Bildirim ve Soğuk Satış maillerini Gelen Kutusundan otomatik arşivler;
-  // Gelen Kutusu sadece VIP, İnsanlar, Güvenlik, Takvim, Docs/Kod ve Kritik Finans mailleriyle tertemiz kalır!)
-  // Güvenli başlangıç için varsayılan false; tek tıkla açmak için superhumanModunuAc() çalıştırabilirsin!
-  SUPERHUMAN_INBOX_ZERO_MODE: false,
+  SUPERHUMAN_SPLIT_INBOX: true,
+  SUPERHUMAN_SPLITS_ONLY: null,       // null = PRESET belirler ('SUPERHUMAN'/'INBOX_ZERO' -> true, 'PRO' -> false)
+  SUPERHUMAN_INBOX_ZERO_MODE: null,   // null = PRESET belirler ('INBOX_ZERO' -> true, diğerleri -> false)
   SUPERHUMAN_AUTO_ARCHIVE_SPLITS: ['SPLIT_NEWS', 'SPLIT_NOTIFICATIONS'],
+  SUPERHUMAN_STAR_VIP: true,          // Yalnızca VIP_PRIORITY maillerini otomatik yıldızlar (OTP/Phishing yıldızlanmaz!)
 
-  // VIP ve CRITICAL aciliyetli mailleri otomatik yıldızla (Superhuman Important vurgusu)
-  SUPERHUMAN_STAR_VIP: true,
-
-  // Remind-Me (Hatırlat-2Gün / Hatırlat-5Gün) süresi dolduğunda hâlâ yanıt gelmediyse
-  // thread'i Gelen Kutusuna OKUNMADI uyandır + otomatik nazik takip taslağı (sıfır AI şablon) oluştur!
-  REMIND_ME_ENABLED: true,
-  SUPERHUMAN_AUTO_DRAFT_FOLLOWUP: true,
-
-  // 4-Kademeli Superhuman Erteleme (Snooze) Saatleri:
+  // 4-Kademeli Erteleme (Snooze) & Remind-Me + Otomatik Takip Taslağı
   SNOOZE_ENABLED: true,
   SNOOZE_WAKE_HOUR: 8,        // Ertele-Yarın & Ertele-Haftaya (Pazartesi) uyanma saati
   SNOOZE_EVENING_HOUR: 18,    // Ertele-Akşam uyanma saati (bugün 18:00)
   SNOOZE_WEEKEND_HOUR: 10,    // Ertele-HaftaSonu uyanma saati (Cumartesi 10:00)
+  REMIND_ME_ENABLED: true,
+  SUPERHUMAN_AUTO_DRAFT_FOLLOWUP: true,
 
-  // Arka plan çalışma sıklığı (dakika). Geçerli değerler: 1, 5, 10, 15, 30
+  // Arka plan çalışma sıklığı (dakika: 1, 5, 10, 15, 30) & Kuyruk / Zaman Aşımı
   TRIGGER_INTERVAL_MINUTES: 1,
-
-  // true yaparsan gerçek Gmail etiketlerine DOKUNMAZ, sadece loga yazar.
   DRY_RUN: false,
-
-  // Tek tetiklemede işlenecek en fazla mail sayısı (aşanlar MK_PENDING_QUEUE ile sıfır kayıpla aktarılır).
   MAX_MESSAGES_PER_RUN: 45,
-
-  // gecmisiTara() çağrısında tek seferde işlenecek eski yazışma sayısı.
   BACKFILL_BATCH_SIZE: 100,
-
-  // Zaman aşımı koruyucusu (ms).
   MAX_EXECUTION_MS: 45000,
 
-  // =========================================================================
-  // %100 ERKEN ÇIKIŞ MODU (ZERO-BODY DOWNLOAD — MAKSİMUM HIZ & MİNİMUM KOTA!)
-  // =========================================================================
-  // true (Varsayılan): Maillerin %100'ü gövde/ek HİÇ İNDİRİLMEDEN sadece metadata + RFC başlıkları
-  // + ücretsiz snippet + 20x hafıza ile çözülür! (Her mail için tek hafif RPC, sıfır ağır indirme!)
-  // false yaparsan sadece çok belirsiz kalan maillerde Katman 5 tembel gövde taramasını açar.
+  // %100 Sıfır-Gövde Erken Çıkış (gövde indirmeden ~18.000 mail/saniye hız!)
   STRICT_EARLY_EXIT: true,
-
-  // STRICT_EARLY_EXIT = false iken erken çıkış eşikleri:
   EARLY_EXIT_SCORE: 72,
   AMBIGUOUS_MARGIN: 18,
-
-  // İkinci güçlü kategori varsa (ör. Steam faturası -> Fatura & Makbuz + Oyun & Medya) ikincil etiketi ekle.
   ENABLE_SECONDARY_LABEL: false,
   SECONDARY_MIN_SCORE: 55,
 
-  // =========================================================================
-  // 20x ÇİFT KATMANLI DEV HAFIZA (v4.0 — 300.000+ KAYIT KAPASİTESİ!)
-  //   L1 Sıcak Hafıza : PropertiesService (54 shard, ~15.000 aktif kayıt, tek RPC <30 ms)
-  //   L2 Derin Hafıza : Google Drive 16 parçalı JSON arşivi (~300.000+ kayıt, L1 taşmalarını saklar!)
-  // =========================================================================
+  // 20x Çift Katmanlı Dev Hafıza (L1: 56 PropertiesService shard + L2: 16 Drive kovası = 300.000+ kayıt!)
   ENABLE_DEEP_DRIVE_MEMORY: true,
   DRIVE_DB_FOLDER_NAME: 'MailKatman_DB',
   DRIVE_BACKUP_FILENAME: 'MailKatman_Hafiza_Yedek.json',
-
   LEARN_REPLIED_CONTACTS: true,
   CONTACTS_REFRESH_HOURS: 12,
   SENT_SCAN_THREADS: 250,
-
   LEARN_FROM_USER_CORRECTIONS: true,
   ENABLE_CADENCE_PROFILING: true,
   ONE_WAY_BROADCAST_THRESHOLD: 4,
-
   SKIP_ALREADY_LABELED: true,
 
-  // =========================================================================
-  // PHISHING & GÜVENLİK KALKANI (DMARC/SPF+DKIM + Kiril Homoglif + Marka/Domain + Punycode + Ekler)
-  // =========================================================================
+  // Güvenlik & Ek İş Akışları
   ENABLE_PHISHING_SHIELD: true,
-
-  // =========================================================================
-  // PARALI SERVİSLERDEN ÜSTÜN İŞ AKIŞLARI (SaneBox + Hey.com + Superhuman — 0 TL!)
-  // =========================================================================
-  // 1) SaneBlackHole: Bir maili "Katman/Kara Delik" etiketine at -> ömür boyu otomatik arşiv + okundu!
   BLACKHOLE_ENABLED: true,
-
-  // 2) Auto-Snooze (Superhuman 4-Kademeli Erteleme): Akşam (18:00), Yarın (08:00), HaftaSonu (Cmt 10:00), Haftaya (Pzt 08:00)
-  //    Karşı taraf erken yanıt verirse ertelemeyi otomatik iptal eder! (SNOOZE_ENABLED yukarıda tanımlı)
-
-  // 3) Hey.com Screener: İlk kez yazan tanınmayan yabancıları "Katman/İlk Kez Yazan" kapısında tutar.
   SCREENER_ENABLED: false,
-
-  // 4) SaneNoReplies (Yanıt Bekleyen): Gönderdiğin maile X gündür yanıt gelmediyse işaretler, yanıt gelince siler!
   FOLLOW_UP_ENABLED: false,
   FOLLOW_UP_MIN_DAYS: 3,
   FOLLOW_UP_MAX_DAYS: 14,
-
-  // 5) Paper Trail / Ek Dosya Merkezi: Önemli PDF/Office/Bilet eki içeren maillere "Katman/Ek Dosyalı" ekler.
   TAG_IMPORTANT_ATTACHMENTS: false,
-
-  // 6) Eski OTP / Promosyon / Soğuk Satış Otomatik Temizliği (Varsayılan KAPALI — güvenli başlangıç)
   AUTO_CLEANUP_ENABLED: false,
   AUTO_CLEANUP_RULES: {
     SECURITY_OTP:  { olderThanHours: 24, archive: true, markRead: true },
     PROMOTIONS:    { olderThanDays: 14,  archive: true, markRead: true },
     COLD_OUTREACH: { olderThanDays: 7,   archive: true, markRead: true }
   },
-
-  // 7) Zengin HTML Günlük Özet (Kargo takip / PNR / Fatura tutarı çıkarımı + Tek Tıkla Abonelikten Çık!)
   DAILY_DIGEST_ENABLED: false,
   DAILY_DIGEST_HOUR: 21,
-
-  // 8) Google Sheets Canlı Denetim Tablosu (boş = kapalı)
   SHEETS_LOG_SPREADSHEET_ID: '',
   SHEETS_LOG_SHEET_NAME: 'MailKatmanLog',
 
-  // =========================================================================
-  // KATEGORİ BAZLI OTOMATİK AKSİYONLAR (Varsayılan: Güvenli Etiketleme, VIP/Phishing Yıldızlı)
-  // =========================================================================
+  // Kategori Bazlı Varsayılan Aksiyonlar (Güvenli: Phishing yıldızlanmaz, kırmızı uyarı etiketiyle Gelen Kutusunda durur)
   CATEGORY_ACTIONS: {
     VIP_PRIORITY:      { archive: false, markRead: false, star: true  },
-    PHISHING_SUSPECT:  { archive: false, markRead: false, star: true  },
+    PHISHING_SUSPECT:  { archive: false, markRead: false, star: false },
     SECURITY_OTP:      { archive: false, markRead: false, star: false },
     GOVERNMENT:        { archive: false, markRead: false, star: false },
     HEALTH_MEDICAL:    { archive: false, markRead: false, star: false },
@@ -174,16 +125,27 @@ var MK_CONFIG = {
     SYSTEM_AUTO:       { archive: false, markRead: false, star: false }
   },
 
-  // =========================================================================
-  // KATMAN 0: VIP, SABİTLEMELER, YOKSAYMA & GELİŞMİŞ KURAL MOTORU (O(1))
-  // =========================================================================
-  VIP_SENDERS: [],
-  VIP_DOMAINS: [],
+  // Katman 0 Sabitleme & Özel Kurallar
   PINNED_SENDERS: {},
   PINNED_DOMAINS: {},
   IGNORE_SENDERS: [],
   IGNORE_DOMAINS: [],
-  CUSTOM_RULES: []
+  CUSTOM_RULES: [],
+
+  // Dinamik PRESET çözümleyicileri (açıkça true/false verilmişse elle ayara saygı duyar!)
+  isSplitsOnlyMode: function () {
+    if (this.SUPERHUMAN_SPLITS_ONLY === true || this.SUPERHUMAN_SPLITS_ONLY === false) {
+      return this.SUPERHUMAN_SPLITS_ONLY;
+    }
+    var p = String(this.PRESET || 'SUPERHUMAN').toUpperCase();
+    return p === 'SUPERHUMAN' || p === 'INBOX_ZERO';
+  },
+  isInboxZeroMode: function () {
+    if (this.SUPERHUMAN_INBOX_ZERO_MODE === true || this.SUPERHUMAN_INBOX_ZERO_MODE === false) {
+      return this.SUPERHUMAN_INBOX_ZERO_MODE;
+    }
+    return String(this.PRESET || '').toUpperCase() === 'INBOX_ZERO';
+  }
 };
 
 // --- 02_Taxonomy.gs ---
@@ -488,7 +450,7 @@ var MK_TAXONOMY = {
 
   CATEGORY_TO_SPLIT: {
     VIP_PRIORITY:      'SPLIT_VIP',
-    PHISHING_SUSPECT:  'SPLIT_VIP',
+    PHISHING_SUSPECT:  null, // ROUND-6 FIX: Phishing ASLA Split/VIP içine girmez! Her zaman kırmızı Şüpheli & Phishing etiketi alır!
     SECURITY_OTP:      'SPLIT_VIP',
     PERSONAL:          'SPLIT_PEOPLE',
     JOBS_CAREER:       'SPLIT_PEOPLE',
@@ -592,6 +554,9 @@ var MK_TAXONOMY = {
     'HAS_ATTACHMENT'
   ],
 
+  // Sade Superhuman modunda oluşturulan 5 temel pratik iş akışı (+ kırmızı Şüpheli & Phishing + 7 Split = 15 temiz etiket!)
+  SIMPLE_WORKFLOW_IDS: ['BLACKHOLE', 'FOLLOWUP_DUE', 'REMIND_2D', 'SNOOZE_EVENING', 'SNOOZE_TOMORROW'],
+
   SNOOZE_IDS: ['SNOOZE_EVENING', 'SNOOZE_TOMORROW', 'SNOOZE_WEEKEND', 'SNOOZE_NEXT_WEEK'],
   REMIND_IDS: ['REMIND_2D', 'REMIND_5D'],
 
@@ -626,16 +591,18 @@ var MK_TAXONOMY = {
   },
 
   getSplitForCategory: function (categoryId) {
+    if (categoryId === 'PHISHING_SUSPECT') return null;
     return this.CATEGORY_TO_SPLIT[categoryId] || 'SPLIT_NOTIFICATIONS';
   },
 
   getSplitDisplayLabel: function (splitId) {
+    if (!splitId) return MK_CONFIG.LANGUAGE === 'en' ? 'Phishing Alert' : 'Şüpheli Uyarı';
     var sp = this.SPLITS[splitId] || this.SPLITS.SPLIT_NOTIFICATIONS;
     return MK_CONFIG.LANGUAGE === 'en' ? (sp.labelEn || sp.label) : sp.label;
   },
 
   getSplitLabelName: function (splitId) {
-    var sp = this.SPLITS[splitId];
+    var sp = splitId ? this.SPLITS[splitId] : null;
     if (!sp) return '';
     var prefix = this.getSplitPrefix();
     var name = MK_CONFIG.LANGUAGE === 'en' ? sp.labelEn : sp.label;
@@ -672,8 +639,26 @@ var MK_TAXONOMY = {
     return null;
   },
 
+  getActiveCategoryIds: function () {
+    if (MK_CONFIG.isSplitsOnlyMode && MK_CONFIG.isSplitsOnlyMode()) {
+      return ['PHISHING_SUSPECT']; // Sade modda yalnızca kritik kırmızı Phishing etiketi açılır!
+    }
+    return this.IDS;
+  },
+
+  getActiveWorkflowIds: function () {
+    if (MK_CONFIG.isSplitsOnlyMode && MK_CONFIG.isSplitsOnlyMode()) {
+      var list = this.SIMPLE_WORKFLOW_IDS.slice();
+      if (MK_CONFIG.SCREENER_ENABLED && list.indexOf('SCREENER') === -1) list.push('SCREENER');
+      if (MK_CONFIG.FOLLOW_UP_ENABLED && list.indexOf('AWAITING_REPLY') === -1) list.push('AWAITING_REPLY');
+      if (MK_CONFIG.TAG_IMPORTANT_ATTACHMENTS && list.indexOf('HAS_ATTACHMENT') === -1) list.push('HAS_ATTACHMENT');
+      return list;
+    }
+    return this.WORKFLOW_IDS;
+  },
+
   getTotalColoredLabelCount: function () {
-    var count = 1 + this.IDS.length + this.WORKFLOW_IDS.length;
+    var count = 1 + this.getActiveCategoryIds().length + this.getActiveWorkflowIds().length;
     if (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX) count += 1 + this.SPLIT_IDS.length;
     return count;
   }
@@ -2586,18 +2571,35 @@ var MK_AC = (function () {
   }
 
   /**
-   * Aynı metinde Latin + Kiril/Yunan harfleri kasıtlı karıştırılmışsa (homoglif phishing!) tespit eder.
+   * ROUND-6 FIX (#11 & #12):
+   * - Önce RFC 2047 (=?UTF-8?B?...?=) çözer ve zero-width karakterleri (\u200B, \u00AD vb.) temizler!
+   * - Yalnızca AYNI KELİME içinde Latin + Kiril/Yunan karıştırılmışsa ("Gаrаnti", "PаyPаl") true döner!
+   *   Böylece "β-release v2.0", "Δ latency" veya "Привет Alex" gibi meşru maillerde SIFIR yanlış alarm!
    */
   function hasMixedScriptHomoglyph(str) {
     if (!str) return false;
+    var s = String(str);
+    if (s.indexOf('=?') !== -1) s = decodeRfc2047(s);
+
     var hasLatin = false;
     var hasConfusable = false;
-    for (var i = 0; i < str.length; i++) {
-      var code = str.charCodeAt(i);
-      if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
+    for (var i = 0; i < s.length; i++) {
+      var code = s.charCodeAt(i);
+      // Zero-width / soft-hyphen gizleme karakterlerini bellek ayırmadan atla
+      if (code === 0x00AD || (code >= 0x200B && code <= 0x200F) || code === 0xFEFF) continue;
+      var isLatin = (code >= 65 && code <= 90) || (code >= 97 && code <= 122) ||
+                    (code >= 0x00C0 && code <= 0x024F);
+      var isConf = (code >= 0x0400 && code <= 0x04FF) || (code >= 0x0370 && code <= 0x03FF);
+
+      if (isLatin) {
         hasLatin = true;
-      } else if ((code >= 0x0400 && code <= 0x04FF) || (code >= 0x0370 && code <= 0x03FF)) {
+      } else if (isConf) {
         hasConfusable = true;
+      } else {
+        // Kelime sınırı (boşluk, tire, noktalama vb.) -> yeni kelime için sayaçları sıfırla
+        hasLatin = false;
+        hasConfusable = false;
+        continue;
       }
       if (hasLatin && hasConfusable) return true;
     }
@@ -4340,7 +4342,7 @@ var MK_ENGINE = (function () {
    */
   function computeSuperhumanMeta(catId, state, ctx, addr) {
     var split = MK_TAXONOMY.getSplitForCategory(catId);
-    var splitLabel = MK_CONFIG.SUPERHUMAN_SPLIT_INBOX ? MK_TAXONOMY.getSplitLabelName(split) : null;
+    var splitLabel = (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX && split) ? MK_TAXONOMY.getSplitLabelName(split) : null;
     var mem = ctx && ctx.memory;
     var prof = (mem && addr && addr.email) ? mem.getSenderProfile(addr.email, addr.baseEmail) : null;
 

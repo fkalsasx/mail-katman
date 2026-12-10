@@ -3,357 +3,330 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MailKatman v5.0 — Superhuman Edition (Zero-AI Split Inbox & 9-Layer Engine)</title>
+  <title>MailKatman — Calm, Zero-AI Superhuman for Gmail</title>
   <style>
     :root {
-      --bg: #070a12;
-      --surface: #0f1524;
-      --surface-2: #161f33;
-      --surface-hover: #1c2740;
-      --border: #23304d;
+      --bg: #080b12;
+      --surface: #0f1421;
+      --surface-2: #151c2e;
+      --hover: #1a2338;
+      --border: #1f2a42;
       --text: #eef2ff;
-      --muted: #8b9dc3;
+      --muted: #8b9bb8;
       --accent: #a78bfa;
-      --accent-strong: #7c3aed;
-      --cyan: #38bdf8;
+      --accent-bg: rgba(124, 58, 237, 0.18);
       --green: #34d399;
       --danger: #fb4c2f;
-      --gold: #fad165;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: radial-gradient(circle at 18% 0%, #1c1538 0%, var(--bg) 42%),
-                  radial-gradient(circle at 88% 10%, #0d223c 0%, var(--bg) 46%);
+      background: radial-gradient(circle at 20% -10%, #1a1536 0%, var(--bg) 45%);
       color: var(--text);
       font-family: var(--sans);
       line-height: 1.5;
       min-height: 100vh;
     }
-    .wrap { max-width: 1320px; margin: 0 auto; padding: 22px 20px 56px; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 20px 20px 44px; }
+
+    /* Calm Superhuman Top Bar */
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 14px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+      gap: 12px; margin-bottom: 18px;
     }
-    .brand h1 { font-size: 1.65rem; letter-spacing: -0.025em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .brand p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .pill {
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.025em; }
+    .tag {
       font-family: var(--mono); font-size: 0.72rem; padding: 3px 9px; border-radius: 999px;
-      background: rgba(167, 139, 250, 0.14); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4);
-    }
-    .pill.green {
-      background: rgba(52, 211, 153, 0.14); color: var(--green); border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.12); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.3);
     }
     .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     button {
-      cursor: pointer; font-family: inherit; font-size: 0.83rem; font-weight: 600;
+      cursor: pointer; font-family: inherit; font-size: 0.81rem; font-weight: 600;
       border-radius: 8px; padding: 7px 12px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text); transition: all 0.14s ease;
+      background: var(--surface); color: var(--text); transition: all 0.12s ease;
     }
-    button:hover { border-color: var(--accent); transform: translateY(-1px); }
-    button.primary { background: linear-gradient(135deg, #7c3aed, #2563eb); border-color: transparent; color: #fff; }
-    button.active { background: rgba(167, 139, 250, 0.2); border-color: var(--accent); color: #ddd6fe; }
+    button:hover { border-color: var(--accent); background: var(--surface-2); }
+    button.primary { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+    button.primary:hover { background: #6d28d9; }
+    button.active { background: var(--accent-bg); border-color: var(--accent); color: #ddd6fe; }
     kbd {
-      display: inline-block; font-family: var(--mono); font-size: 0.7rem; padding: 1px 6px;
-      border-radius: 5px; background: #0a0f1d; border: 1px solid var(--border); color: var(--muted);
+      font-family: var(--mono); font-size: 0.69rem; padding: 1px 5px;
+      border-radius: 4px; background: #0a0f1c; border: 1px solid var(--border); color: var(--muted);
     }
 
-    .metrics {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px; margin-bottom: 16px;
-    }
-    .metric {
-      background: rgba(15, 21, 36, 0.9); border: 1px solid var(--border); border-radius: 11px; padding: 11px 14px;
-    }
-    .metric .val { font-family: var(--mono); font-size: 1.25rem; font-weight: 700; color: var(--cyan); }
-    .metric .lbl { font-size: 0.74rem; color: var(--muted); margin-top: 1px; }
-
-    /* Superhuman Split Inbox Tabs */
+    /* Sleek Split Inbox Bar */
     .split-bar {
-      display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px;
-      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 6px; overflow-x: auto;
+      padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
     }
     .split-tab {
       display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
-      padding: 7px 13px; border-radius: 999px; font-size: 0.81rem; font-weight: 600;
-      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      background: transparent; border: 1px solid transparent; color: var(--muted);
     }
-    .split-tab:hover { color: var(--text); border-color: var(--accent); }
+    .split-tab:hover { background: var(--surface); color: var(--text); }
     .split-tab.active {
-      background: rgba(124, 58, 237, 0.22); border-color: var(--accent); color: #fff;
-      box-shadow: 0 0 18px rgba(124, 58, 237, 0.22);
+      background: var(--accent-bg); border-color: rgba(167, 139, 250, 0.5); color: #fff;
     }
-    .split-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .split-count {
-      font-family: var(--mono); font-size: 0.72rem; padding: 1px 6px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08); color: var(--text);
-    }
+    .split-tab.alert { color: #fca5a5; }
+    .split-tab.alert.active { background: rgba(251, 76, 47, 0.2); border-color: var(--danger); color: #fff; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .cnt { font-family: var(--mono); font-size: 0.72rem; opacity: 0.8; }
 
-    .shortcut-bar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      margin-bottom: 14px; padding: 8px 13px; border-radius: 10px;
-      background: rgba(15, 21, 36, 0.8); border: 1px solid var(--border); font-size: 0.78rem; color: var(--muted);
-    }
-    .shortcut-group { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    /* Main 2-Column Calm Workspace */
+    .workspace { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; align-items: start; }
+    @media (max-width: 920px) { .workspace { grid-template-columns: 1fr; } }
 
-    .grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; align-items: start; }
-    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
-
-    .card {
-      background: rgba(15, 21, 36, 0.94); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    .pane {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
     }
-    .card h2 {
-      font-size: 0.95rem; margin-bottom: 12px; color: #f8fafc;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    .pane-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 0.82rem; color: var(--muted);
     }
+    .pane-head-actions { display: flex; gap: 6px; }
+    .pane-head button { padding: 4px 9px; font-size: 0.75rem; }
 
-    /* Superhuman Inbox List */
-    .inbox-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; max-height: 410px; overflow-y: auto; }
+    /* Inbox Rows */
+    .inbox-list { padding: 8px; display: flex; flex-direction: column; gap: 3px; min-height: 360px; max-height: 490px; overflow-y: auto; }
     .mail-row {
-      display: grid; grid-template-columns: 145px 1fr auto; gap: 10px; align-items: center;
-      padding: 10px 12px; border-radius: 9px; cursor: pointer;
-      border: 1px solid transparent; border-left: 3px solid transparent;
-      background: rgba(10, 15, 29, 0.55); transition: all 0.1s ease;
+      display: grid; grid-template-columns: 10px 135px 1fr auto; gap: 10px; align-items: center;
+      padding: 11px 12px; border-radius: 9px; cursor: pointer; transition: background 0.08s ease;
     }
-    .mail-row:hover { background: var(--surface-hover); }
-    .mail-row.selected {
-      background: rgba(124, 58, 237, 0.18); border-color: rgba(167, 139, 250, 0.45);
-      border-left-color: var(--accent);
-    }
-    .mail-sender { font-weight: 700; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mail-row:hover { background: var(--hover); }
+    .mail-row.selected { background: var(--accent-bg); box-shadow: inset 3px 0 0 var(--accent); }
+    .mail-row.phish.selected { background: rgba(251, 76, 47, 0.16); box-shadow: inset 3px 0 0 var(--danger); }
+    .mail-sender { font-weight: 600; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mail-mid { min-width: 0; }
-    .mail-subj { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mail-snip { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mail-tag {
-      font-family: var(--mono); font-size: 0.68rem; font-weight: 700; padding: 3px 7px; border-radius: 6px; white-space: nowrap;
+    .mail-subj { font-size: 0.84rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mail-snip { font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mail-pill {
+      font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
     }
+
     .inbox-zero {
-      text-align: center; padding: 36px 18px; border-radius: 12px;
-      background: radial-gradient(circle at center, rgba(52, 211, 153, 0.14), rgba(10, 15, 29, 0.7));
-      border: 1px dashed rgba(52, 211, 153, 0.45);
+      text-align: center; padding: 56px 20px; color: var(--muted);
     }
-    .inbox-zero h3 { color: var(--green); font-size: 1.15rem; margin-bottom: 6px; }
-    .inbox-zero p { color: var(--muted); font-size: 0.84rem; margin-bottom: 12px; }
+    .inbox-zero h3 { color: var(--green); font-size: 1.2rem; margin-bottom: 6px; }
+    .inbox-zero p { font-size: 0.86rem; margin-bottom: 14px; }
 
-    .dropzone {
-      border: 1.5px dashed var(--border); border-radius: 10px; padding: 11px; text-align: center;
-      color: var(--muted); font-size: 0.8rem; margin-bottom: 12px; transition: all 0.15s ease;
+    .pane-foot {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 10px 16px; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--muted);
+      background: rgba(8, 11, 18, 0.45);
     }
-    .dropzone.drag { border-color: var(--green); background: rgba(52, 211, 153, 0.08); color: var(--green); }
+    .keys { display: flex; flex-wrap: wrap; gap: 10px; }
 
-    .field { margin-bottom: 9px; }
-    .field label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
+    /* Right Reading & Decision Pane */
+    .reader { padding: 20px; }
+    .verdict-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .big-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+      border-radius: 8px; font-weight: 700; font-size: 0.85rem;
+    }
+    .dossier-pill {
+      font-family: var(--mono); font-size: 0.73rem; padding: 4px 9px; border-radius: 6px;
+      background: var(--surface-2); border: 1px solid var(--border); color: #cbd5e1;
+    }
+    .email-title { font-size: 1.08rem; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.01em; }
+    .email-from { font-size: 0.82rem; color: var(--muted); margin-bottom: 14px; font-family: var(--mono); word-break: break-all; }
+    .email-body {
+      background: #0a0f1c; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; font-size: 0.87rem; color: #dbe5f8; margin-bottom: 14px; line-height: 1.6;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      font-family: var(--mono); font-size: 0.76rem; padding: 5px 10px; border-radius: 8px;
+      background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); color: var(--green);
+    }
+    .chip:hover { background: rgba(52, 211, 153, 0.22); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .actions button { flex: 1; min-width: 100px; text-align: center; }
+
+    /* Clean Collapsible Drawers (Power Features Out of Sight Until Needed!) */
+    details {
+      border-top: 1px solid var(--border); padding-top: 12px; margin-top: 10px;
+    }
+    summary {
+      cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--muted);
+      list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    summary:hover { color: var(--text); }
+    .drawer-body { margin-top: 12px; }
+
+    .field { margin-bottom: 8px; }
+    .field label { display: block; font-size: 0.73rem; color: var(--muted); margin-bottom: 3px; }
     input, textarea {
-      width: 100%; background: #090e1c; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 7px 10px; font-family: var(--mono); font-size: 0.8rem;
-      outline: none; transition: border-color 0.15s ease;
+      width: 100%; background: #090d18; color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 7px 10px; font-family: var(--mono); font-size: 0.79rem; outline: none;
     }
     input:focus, textarea:focus { border-color: var(--accent); }
-    textarea { resize: vertical; min-height: 58px; }
+    textarea { resize: vertical; min-height: 52px; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-    .verdict-box {
-      border-radius: 12px; padding: 15px; background: #090e1c; border: 1px solid var(--border);
-      margin-bottom: 14px;
+    .drop-hint {
+      border: 1.5px dashed var(--border); border-radius: 8px; padding: 10px; text-align: center;
+      font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;
     }
-    .badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 8px; }
-    .cat-badge {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-      border-radius: 8px; font-weight: 700; font-size: 0.92rem;
-    }
-    .meta-tag {
-      font-family: var(--mono); font-size: 0.72rem; padding: 3px 8px; border-radius: 6px;
-      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
-    }
-    .meta-tag.fast { color: var(--green); border-color: rgba(52, 211, 153, 0.4); }
-    .meta-tag.dossier { color: #ddd6fe; border-color: rgba(167, 139, 250, 0.45); background: rgba(124, 58, 237, 0.16); }
-    .cat-desc { font-size: 0.82rem; color: var(--muted); }
-    .action-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .action-strip button { font-size: 0.75rem; padding: 5px 10px; }
+    .drop-hint.drag { border-color: var(--green); color: var(--green); background: rgba(52, 211, 153, 0.08); }
 
-    .bars { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
-    .bar-row { display: grid; grid-template-columns: 150px 1fr 44px; gap: 9px; align-items: center; font-size: 0.78rem; }
-    .bar-track { background: #090e1c; height: 9px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
-    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.18s ease; }
+    .bars { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 12px; }
+    .bar-row { display: grid; grid-template-columns: 145px 1fr 40px; gap: 8px; align-items: center; font-size: 0.76rem; }
+    .bar-track { background: #090d18; height: 8px; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
     .bar-score { font-family: var(--mono); text-align: right; color: var(--muted); }
-
     .reasons {
-      background: #090e1c; border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 12px; font-family: var(--mono); font-size: 0.75rem; max-height: 175px; overflow-y: auto;
+      background: #090d18; border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; font-family: var(--mono); font-size: 0.74rem; max-height: 150px; overflow-y: auto;
     }
-    .reason-line { padding: 3px 0; border-bottom: 1px solid rgba(35, 48, 77, 0.45); color: #cbd5e1; }
-    .reason-line:last-child { border-bottom: none; }
-
+    .reason-line { padding: 2px 0; color: #cbd5e1; }
     .bench-box {
-      margin-top: 12px; padding: 12px; border-radius: 10px; background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.3); font-family: var(--mono); font-size: 0.78rem;
-      display: none;
+      margin-top: 10px; padding: 10px; border-radius: 8px; background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.3); font-family: var(--mono); font-size: 0.76rem; display: none;
     }
 
-    /* Superhuman Cmd+K Command Palette Modal */
+    /* Superhuman Cmd+K Modal */
     .cmd-backdrop {
       position: fixed; inset: 0; background: rgba(4, 7, 15, 0.75); backdrop-filter: blur(6px);
-      display: none; align-items: flex-start; justify-content: center; padding-top: 11vh; z-index: 999;
+      display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 999;
     }
     .cmd-backdrop.open { display: flex; }
     .cmd-modal {
-      width: min(560px, 92vw); background: #0f1629; border: 1px solid rgba(167, 139, 250, 0.45);
-      border-radius: 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65); overflow: hidden;
+      width: min(520px, 92vw); background: #0f1526; border: 1px solid rgba(167, 139, 250, 0.45);
+      border-radius: 14px; box-shadow: 0 24px 65px rgba(0, 0, 0, 0.65); overflow: hidden;
     }
     .cmd-modal input {
       border: none; border-bottom: 1px solid var(--border); border-radius: 0;
-      padding: 15px 18px; font-size: 0.95rem; font-family: var(--sans); background: #0b1020;
+      padding: 14px 16px; font-size: 0.94rem; font-family: var(--sans); background: #0a0f1d;
     }
-    .cmd-list { max-height: 320px; overflow-y: auto; padding: 6px; }
+    .cmd-list { max-height: 310px; overflow-y: auto; padding: 6px; }
     .cmd-item {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+      padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 0.84rem;
     }
-    .cmd-item:hover, .cmd-item.active { background: rgba(124, 58, 237, 0.24); color: #fff; }
+    .cmd-item:hover, .cmd-item.active { background: var(--accent-bg); color: #fff; }
 
-    /* Superhuman Toast */
     .toast {
-      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(18px);
       background: #141c31; border: 1px solid var(--accent); color: #fff;
-      padding: 10px 16px; border-radius: 10px; font-size: 0.83rem; font-weight: 600;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; transition: all 0.18s ease; z-index: 998;
+      padding: 9px 15px; border-radius: 9px; font-size: 0.82rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: all 0.16s ease; z-index: 998;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: 0.8rem; }
-    footer a { color: var(--cyan); text-decoration: none; }
+    footer { margin-top: 22px; text-align: center; color: var(--muted); font-size: 0.78rem; }
+    footer a { color: var(--accent); text-decoration: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <div class="brand">
-        <h1>
-          MailKatman
-          <span class="pill">v5.0 · SUPERHUMAN EDITION</span>
-          <span class="pill green">ZERO-AI · $0/MO</span>
-        </h1>
-        <p id="subtitle">Superhuman Split Inbox, 4-tier Snooze, Remind-Me & 9-layer zero-AI engine running in microseconds.</p>
+        <h1>MailKatman</h1>
+        <span class="tag" data-i18n="tagline">Zero-AI · $0/mo · 100% Local</span>
       </div>
       <div class="controls">
-        <button onclick="openCmdPalette()">⌘K <span data-i18n="cmdBtn">Command Palette</span></button>
-        <button id="btnEn" class="active" onclick="setLang('en')">EN</button>
+        <button onclick="openCmdPalette()">⌘K <span data-i18n="cmdBtn">Commands</span></button>
         <button id="btnTr" onclick="setLang('tr')">TR</button>
-        <button class="primary" id="btnBench" onclick="runBrowserBenchmark()">Run 10,000-Email Benchmark</button>
-        <a href="https://github.com/fkalsasx/mail-katman" target="_blank" rel="noreferrer" style="text-decoration:none;"><button type="button">⭐ GitHub</button></a>
+        <button id="btnEn" onclick="setLang('en')">EN</button>
+        <a href="https://github.com/fkalsasx/mail-katman#60-second-setup-247-free" target="_blank" rel="noreferrer" style="text-decoration:none;">
+          <button type="button" class="primary" data-i18n="setupBtn">Install Free (60s)</button>
+        </a>
+        <a href="https://github.com/fkalsasx/mail-katman" target="_blank" rel="noreferrer" style="text-decoration:none;">
+          <button type="button">⭐ GitHub</button>
+        </a>
       </div>
     </header>
 
-    <section class="metrics">
-      <div class="metric"><div class="val">48</div><div class="lbl" data-i18n="labels">Colored Labels (7 Splits + 28 Cats)</div></div>
-      <div class="metric"><div class="val">100%</div><div class="lbl" data-i18n="early">Zero-Body Early Exit</div></div>
-      <div class="metric"><div class="val" id="mDomains">-</div><div class="lbl" data-i18n="domains">O(1) Known Domains</div></div>
-      <div class="metric"><div class="val" id="mPatterns">-</div><div class="lbl" data-i18n="patterns">5-Lang Aho-Corasick</div></div>
-      <div class="metric"><div class="val">300k+</div><div class="lbl" data-i18n="memory">20x L1+L2 Memory Cap</div></div>
-      <div class="metric"><div class="val">0 KB</div><div class="lbl" data-i18n="ai">AI / ML Models Used</div></div>
-    </section>
-
     <nav class="split-bar" id="splitBar"></nav>
 
-    <div class="shortcut-bar">
-      <div class="shortcut-group">
-        <span><kbd>j</kbd>/<kbd>k</kbd> <span data-i18n="scNav">Navigate</span></span>
-        <span><kbd>e</kbd> <span data-i18n="scDone">Done (Archive)</span></span>
-        <span><kbd>h</kbd> <span data-i18n="scSnooze">Snooze</span></span>
-        <span><kbd>r</kbd> <span data-i18n="scRemind">Remind Me (2d)</span></span>
-        <span><kbd>u</kbd> <span data-i18n="scUnsub">Unsubscribe</span></span>
-        <span><kbd>z</kbd> <span data-i18n="scUndo">Undo</span></span>
-        <span><kbd>Ctrl+K</kbd> <span data-i18n="scCmd">Commands</span></span>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button onclick="sweepDemoInbox()" style="padding:4px 10px;font-size:0.76rem;">✨ <span data-i18n="sweepBtn">Sweep to Inbox Zero</span></button>
-        <button onclick="resetDemoInbox()" style="padding:4px 10px;font-size:0.76rem;">↺ <span data-i18n="resetBtn">Reset</span></button>
-      </div>
-    </div>
-
-    <div class="grid">
-      <div class="card">
-        <h2>
-          <span data-i18n="inboxTitle">Superhuman Split Inbox (Live Classified)</span>
-          <span style="font-size:0.74rem;color:var(--green);font-family:var(--mono);">Zero Network Calls</span>
-        </h2>
+    <div class="workspace">
+      <!-- LEFT: Pure Calm Superhuman Inbox -->
+      <section class="pane" id="dropPane">
+        <div class="pane-head">
+          <span id="splitHeading">Inbox</span>
+          <div class="pane-head-actions">
+            <button onclick="sweepDemoInbox()">✨ <span data-i18n="sweepBtn">Sweep</span></button>
+            <button onclick="resetDemoInbox()">↺ <span data-i18n="resetBtn">Reset</span></button>
+          </div>
+        </div>
 
         <div class="inbox-list" id="inboxList"></div>
 
-        <div class="dropzone" id="dropzone">
-          Drop any <strong>.eml</strong> file here to inspect locally in RAM (never leaves your device)
+        <div class="pane-foot">
+          <div class="keys">
+            <span><kbd>j</kbd>/<kbd>k</kbd> <span data-i18n="kMove">Move</span></span>
+            <span><kbd>e</kbd> <span data-i18n="kDone">Done</span></span>
+            <span><kbd>h</kbd> <span data-i18n="kSnooze">Snooze</span></span>
+            <span><kbd>r</kbd> <span data-i18n="kRemind">Remind</span></span>
+            <span><kbd>z</kbd> <span data-i18n="kUndo">Undo</span></span>
+          </div>
+          <span id="liveUs" style="font-family:var(--mono);color:var(--green);">-</span>
+        </div>
+      </section>
+
+      <!-- RIGHT: Calm Email Preview + Smart Actions + Collapsible Lab -->
+      <section class="pane reader">
+        <div class="verdict-top">
+          <span class="big-badge" id="outSplit">-</span>
+          <span class="dossier-pill" id="outRel">-</span>
+          <span class="dossier-pill" id="outConf">-</span>
         </div>
 
-        <details open>
-          <summary style="cursor:pointer;font-size:0.8rem;color:var(--accent);font-weight:600;margin-bottom:10px;" data-i18n="editTitle">
-            Live Email Metadata Editor (Edit Any Field Instantly)
+        <div class="email-title" id="viewSubject">-</div>
+        <div class="email-from" id="viewFrom">-</div>
+        <div class="email-body" id="viewSnippet">-</div>
+
+        <div class="chips" id="outChips"></div>
+
+        <div class="actions">
+          <button class="primary" onclick="markSelectedDone()">✓ <span data-i18n="actDone">Done (e)</span></button>
+          <button onclick="snoozeSelected()">🌙 <span data-i18n="actSnooze">Snooze (h)</span></button>
+          <button onclick="remindSelected()">⏰ <span data-i18n="actRemind">Remind 2d (r)</span></button>
+          <button onclick="triggerUnsub()">🚫 <span data-i18n="actUnsub">Unsub (u)</span></button>
+        </div>
+
+        <details id="customDrawer">
+          <summary>
+            <span data-i18n="customSummary">🧪 Test Your Own Email / Drop .eml File</span>
+            <span>▾</span>
           </summary>
-          <div class="field">
-            <label>From</label>
-            <input id="inFrom" type="text" oninput="evaluateLive()" />
-          </div>
-          <div class="field">
-            <label>Subject</label>
-            <input id="inSubject" type="text" oninput="evaluateLive()" />
-          </div>
-          <div class="field">
-            <label>Snippet / Plain Body</label>
-            <textarea id="inSnippet" oninput="evaluateLive()"></textarea>
-          </div>
-          <div class="row-2">
-            <div class="field">
-              <label>Attachment Filename (Layer 3)</label>
-              <input id="inAttach" type="text" placeholder="e.g. invoice.pdf, invite.ics, doc.exe" oninput="evaluateLive()" />
-            </div>
-            <div class="field">
-              <label>RFC Headers (Name: Value)</label>
-              <textarea id="inHeaders" style="min-height:54px;" oninput="evaluateLive()"></textarea>
+          <div class="drawer-body">
+            <div class="drop-hint" id="dropzone" data-i18n="dropHint">Drop any .eml file here — stays 100% in your browser RAM</div>
+            <div class="field"><label>From</label><input id="inFrom" type="text" oninput="evaluateLive()" /></div>
+            <div class="field"><label>Subject</label><input id="inSubject" type="text" oninput="evaluateLive()" /></div>
+            <div class="field"><label>Snippet</label><textarea id="inSnippet" oninput="evaluateLive()"></textarea></div>
+            <div class="row-2">
+              <div class="field"><label>Attachment</label><input id="inAttach" type="text" oninput="evaluateLive()" /></div>
+              <div class="field"><label>RFC Headers</label><textarea id="inHeaders" style="min-height:46px;" oninput="evaluateLive()"></textarea></div>
             </div>
           </div>
         </details>
-      </div>
 
-      <div class="card">
-        <h2>
-          <span data-i18n="resultTitle">Live 9-Layer Superhuman Decision & Dossier</span>
-          <span id="liveUs" style="font-family:var(--mono);font-size:0.78rem;color:var(--green);">-</span>
-        </h2>
-
-        <div class="verdict-box">
-          <div class="badge-row">
-            <span class="cat-badge" id="outSplit">-</span>
-            <span class="cat-badge" id="outBadge">-</span>
+        <details>
+          <summary>
+            <span data-i18n="techSummary">⚙️ 9-Layer Decision Trace & 10,000-Email Benchmark</span>
+            <span>▾</span>
+          </summary>
+          <div class="drawer-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span id="outCatDetail" style="font-size:0.78rem;color:var(--muted);">-</span>
+              <button onclick="runBrowserBenchmark()" style="padding:4px 10px;font-size:0.75rem;" data-i18n="benchBtn">Run 10k Benchmark</button>
+            </div>
+            <div class="bars" id="outBars"></div>
+            <div class="reasons" id="outReasons"></div>
+            <div class="bench-box" id="benchBox"></div>
           </div>
-          <div class="badge-row">
-            <span class="meta-tag fast" id="outLayer">-</span>
-            <span class="meta-tag dossier" id="outRel">-</span>
-            <span class="meta-tag" id="outScore">-</span>
-            <span class="meta-tag" id="outUrgency">-</span>
-          </div>
-          <div class="cat-desc" id="outDesc"></div>
-          <div id="outExtracted" style="margin-top:8px;font-family:var(--mono);font-size:0.77rem;color:var(--green);display:none;"></div>
-          <div class="action-strip">
-            <button onclick="markSelectedDone()">✓ Done (e)</button>
-            <button onclick="snoozeSelected('Evening 18:00')">🌙 Evening (h)</button>
-            <button onclick="snoozeSelected('Tomorrow 08:00')">☀️ Tomorrow</button>
-            <button onclick="remindSelected()">⏰ Remind 2d (r)</button>
-            <button onclick="triggerUnsub()">🚫 Unsub (u)</button>
-          </div>
-        </div>
-
-        <h2 style="font-size:0.83rem;color:var(--muted);margin-bottom:8px;" data-i18n="scoresTitle">Competing Category Scores</h2>
-        <div class="bars" id="outBars"></div>
-
-        <h2 style="font-size:0.83rem;color:var(--muted);margin-bottom:7px;" data-i18n="reasonsTitle">Explainable Signal Breakdown</h2>
-        <div class="reasons" id="outReasons"></div>
-
-        <div class="bench-box" id="benchBox"></div>
-      </div>
+        </details>
+      </section>
     </div>
 
     <footer>
-      Exact same zero-AI engine deployed 24/7 free inside Google Apps Script — no $30/mo SaaS, your inbox never leaves Google.
+      15 clean colored labels by default · 28-category 9-layer zero-AI engine under the hood · 300k+ memory · 24/7 free on Google Apps Script ·
       <a href="https://github.com/fkalsasx/mail-katman" target="_blank" rel="noreferrer">fkalsasx/mail-katman (MIT)</a>
     </footer>
   </div>
@@ -361,7 +334,7 @@
   <!-- Superhuman Cmd+K Command Palette -->
   <div class="cmd-backdrop" id="cmdBackdrop" onclick="if(event.target===this)closeCmdPalette()">
     <div class="cmd-modal">
-      <input id="cmdInput" type="text" placeholder="Type a Superhuman command... (Split, Snooze, Sweep, Remind, Benchmark)" oninput="renderCmdList()" />
+      <input id="cmdInput" type="text" placeholder="Type a command... (Sweep, Snooze, Remind, VIP, Benchmark)" oninput="renderCmdList()" />
       <div class="cmd-list" id="cmdList"></div>
     </div>
   </div>
@@ -371,7 +344,7 @@
   <script src="./engine.js"></script>
   <script>
     const MK = window.MailKatman;
-    let currentLang = 'en';
+    let currentLang = (navigator.language || '').toLowerCase().startsWith('tr') ? 'tr' : 'en';
     let activeSplit = 'ALL';
     let selectedId = null;
     let archiveStack = [];
@@ -380,11 +353,11 @@
     const INITIAL_EMAILS = [
       {
         id: 'm1',
-        from: 'G\u0430r\u0430nti BBVA <alert@bank-verify.org>',
-        subject: 'Hesa\u200Bbınız askıya alındı! 24 saat içinde doğrulayın',
-        snippet: 'Hemen doğrulama yapmazsanız hesabınız bloke edilecektir.',
+        from: 'Mert Kaya <mert.kaya@gmail.com>',
+        subject: 'Ynt: Cumartesi kahve?',
+        snippet: 'Kanka akşam 8 gibi müsait misin, görüşelim!',
         attach: '',
-        headers: 'Authentication-Results: mx.google.com; spf=fail; dmarc=fail'
+        headers: 'In-Reply-To: <msg-123@gmail.com>'
       },
       {
         id: 'm2',
@@ -396,16 +369,16 @@
       },
       {
         id: 'm3',
-        from: 'Mert Kaya <mert.kaya@gmail.com>',
-        subject: 'Ynt: Cumartesi kahve?',
-        snippet: 'Kanka akşam 8 gibi müsait misin, görüşelim!',
+        from: 'G\u0430r\u0430nti BBVA <alert@bank-verify.org>',
+        subject: 'Hesa\u200Bbınız askıya alındı! 24 saat içinde doğrulayın',
+        snippet: 'Hemen doğrulama yapmazsanız hesabınız bloke edilecektir.',
         attach: '',
-        headers: 'In-Reply-To: <msg-123@gmail.com>'
+        headers: 'Authentication-Results: mx.google.com; spf=fail; dmarc=fail'
       },
       {
         id: 'm4',
         from: 'Google Calendar <calendar-notification@google.com>',
-        subject: 'Invitation: Product Architecture Sync @ Fri 14:00',
+        subject: 'Invitation: Product Sync @ Fri 14:00',
         snippet: 'Join with Google Meet — calendar invite attached.',
         attach: 'invite.ics',
         headers: ''
@@ -413,7 +386,7 @@
       {
         id: 'm5',
         from: 'dependabot[bot] <notifications@github.com>',
-        subject: 'Re: [fkalsasx/mail-katman] Pull request #42: Superhuman Split Inbox',
+        subject: 'Re: [fkalsasx/mail-katman] PR #42: Superhuman Split Inbox',
         snippet: 'Merge commit approved and ready in repository.',
         attach: '',
         headers: 'X-GitHub-Reason: subscribed\nIn-Reply-To: <pr42@github.com>'
@@ -421,21 +394,13 @@
       {
         id: 'm6',
         from: 'Turkish Airlines <noreply@thy.com>',
-        subject: 'Your Flight Ticket Confirmation - PNR: TK9X2M',
+        subject: 'Flight Ticket Confirmation - PNR: TK9X2M',
         snippet: 'Istanbul to Berlin boarding pass attached. Total: 4.250,00 TL',
         attach: 'eTicket_TK9X2M.pdf',
         headers: ''
       },
       {
         id: 'm7',
-        from: 'Trendyol <e-fatura@trendyol.com>',
-        subject: 'e-Arşiv Faturanız Oluşturuldu',
-        snippet: 'Siparişinize ait fatura tutarı 849,90 TL ektedir.',
-        attach: 'eArsiv_Fatura_2026.pdf',
-        headers: ''
-      },
-      {
-        id: 'm8',
         from: 'PTT Kargo <kargo@pttkargo.gov.tr>',
         subject: 'Gönderiniz dağıtımda - Kargo takip',
         snippet: 'Takip numarası: KP04829173829',
@@ -443,7 +408,7 @@
         headers: ''
       },
       {
-        id: 'm9',
+        id: 'm8',
         from: 'Pragmatic Engineer <pragmaticengineer@substack.com>',
         subject: 'Issue #142: How Modern Compilers Scale',
         snippet: 'Read on the web — weekly deep dive into systems engineering.',
@@ -451,7 +416,7 @@
         headers: 'List-Unsubscribe: <https://substack.com/unsub/142>\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\nX-Substack-Id: sub-9981'
       },
       {
-        id: 'm10',
+        id: 'm9',
         from: 'Trendyol <trendyol-kampanya@trendyol.com>',
         subject: "Efsane Kasım! %70'e varan fiyatlarla!",
         snippet: 'Sana özel fırsat, son saatler kaçırma!',
@@ -459,18 +424,10 @@
         headers: 'List-Unsubscribe: <https://trendyol.com/unsub>\nList-Unsubscribe-Post: List-Unsubscribe=One-Click'
       },
       {
-        id: 'm11',
+        id: 'm10',
         from: 'Alex Rivera <alex@growthscale-agency.io>',
         subject: 'Quick question about MailKatman',
-        snippet: 'Hi! Saw your profile on LinkedIn. Jump on a quick 15-minute call? calendly.com/alex-growth Let me know!',
-        attach: '',
-        headers: ''
-      },
-      {
-        id: 'm12',
-        from: 'MHRS <bilgi@mhrs.gov.tr>',
-        subject: 'Hastane randevu hatırlatma',
-        snippet: 'Poliklinik muayene randevunuz oluşturuldu.',
+        snippet: 'Hi! Saw your profile on LinkedIn. Jump on a quick 15-minute call? calendly.com/alex-growth',
         attach: '',
         headers: ''
       }
@@ -480,44 +437,34 @@
 
     const I18N = {
       en: {
-        subtitle: 'Superhuman Split Inbox, 4-tier Snooze, Remind-Me & 9-layer zero-AI engine running in microseconds.',
-        cmdBtn: 'Command Palette',
-        labels: 'Colored Labels (7 Splits + 28 Cats)',
-        early: 'Zero-Body Early Exit',
-        domains: 'O(1) Known Domains',
-        patterns: '5-Lang Aho-Corasick',
-        memory: '20x L1+L2 Memory Cap',
-        ai: 'AI / ML Models Used',
-        scNav: 'Navigate', scDone: 'Done (Archive)', scSnooze: 'Snooze', scRemind: 'Remind Me (2d)',
-        scUnsub: 'Unsubscribe', scUndo: 'Undo', scCmd: 'Commands',
-        sweepBtn: 'Sweep to Inbox Zero', resetBtn: 'Reset',
-        inboxTitle: 'Superhuman Split Inbox (Live Classified)',
-        editTitle: 'Live Email Metadata Editor (Edit Any Field Instantly)',
-        resultTitle: 'Live 9-Layer Superhuman Decision & Dossier',
-        scoresTitle: 'Competing Category Scores',
-        reasonsTitle: 'Explainable Signal Breakdown',
-        benchBtn: 'Run 10,000-Email Benchmark',
-        allSplits: 'All Inbox'
+        tagline: 'Zero-AI · $0/mo · 100% Local',
+        cmdBtn: 'Commands',
+        setupBtn: 'Install Free (60s)',
+        sweepBtn: 'Sweep',
+        resetBtn: 'Reset',
+        kMove: 'Move', kDone: 'Done', kSnooze: 'Snooze', kRemind: 'Remind', kUndo: 'Undo',
+        actDone: 'Done (e)', actSnooze: 'Snooze (h)', actRemind: 'Remind 2d (r)', actUnsub: 'Unsub (u)',
+        customSummary: '🧪 Test Your Own Email / Drop .eml File',
+        dropHint: 'Drop any .eml file here — stays 100% in your browser RAM',
+        techSummary: '⚙️ 9-Layer Decision Trace & 10,000-Email Benchmark',
+        benchBtn: 'Run 10k Benchmark',
+        allSplits: 'All',
+        phishTab: 'Phishing'
       },
       tr: {
-        subtitle: 'Superhuman Split Inbox, 4-kademeli Erteleme, Remind-Me ve 9 katmanlı sıfır-AI motoru mikrosaniyeler içinde.',
-        cmdBtn: 'Komut Paleti',
-        labels: 'Renkli Etiket (7 Split + 28 Kat.)',
-        early: 'Sıfır-Gövde Erken Çıkış',
-        domains: 'O(1) Bilinen Domain',
-        patterns: '5 Dilli Aho-Corasick',
-        memory: '20x L1+L2 Hafıza Kapasitesi',
-        ai: 'Yapay Zeka Modeli',
-        scNav: 'Gezin', scDone: 'Arşivle (Done)', scSnooze: 'Ertele', scRemind: 'Hatırlat (2Gün)',
-        scUnsub: 'Abonelik Çık', scUndo: 'Geri Al', scCmd: 'Komutlar',
-        sweepBtn: 'Inbox Zero Süpür', resetBtn: 'Sıfırla',
-        inboxTitle: 'Superhuman Split Gelen Kutusu (Canlı Ayrılmış)',
-        editTitle: 'Canlı E-Posta Düzenleyici (İstediğin Alanı Değiştir)',
-        resultTitle: 'Canlı 9 Katmanlı Superhuman Karar & İlişki Dosyası',
-        scoresTitle: 'Yarışan Kategori Puanları',
-        reasonsTitle: 'Açıklanabilir Sinyal İzi',
-        benchBtn: '10.000 Mail Hız Testini Çalıştır',
-        allSplits: 'Tüm Gelen Kutusu'
+        tagline: 'Sıfır AI · 0 TL/ay · %100 Yerel',
+        cmdBtn: 'Komutlar',
+        setupBtn: 'Ücretsiz Kur (60sn)',
+        sweepBtn: 'Süpür',
+        resetBtn: 'Sıfırla',
+        kMove: 'Gezin', kDone: 'Arşivle', kSnooze: 'Ertele', kRemind: 'Hatırlat', kUndo: 'Geri Al',
+        actDone: 'Tamam (e)', actSnooze: 'Ertele (h)', actRemind: 'Hatırlat (r)', actUnsub: 'Çık (u)',
+        customSummary: '🧪 Kendi Mailini Dene / .eml Dosyası Bırak',
+        dropHint: 'Herhangi bir .eml dosyasını buraya bırak — tarayıcından dışarı çıkmaz',
+        techSummary: '⚙️ 9 Katmanlı Karar İzi & 10.000 Mail Hız Testi',
+        benchBtn: '10k Hız Testi',
+        allSplits: 'Tümü',
+        phishTab: 'Şüpheli'
       }
     };
 
@@ -526,7 +473,11 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove('show'), 2400);
+      el._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function parseHeaderBox(raw) {
@@ -547,12 +498,14 @@
         ? item.attach.split(',').map(s => ({ filename: s.trim(), mimeType: '' })).filter(a => a.filename)
         : [];
       return MK.ENGINE.classify({
-        from: item.from,
-        subject: item.subject,
-        snippet: item.snippet,
-        headers: parseHeaderBox(item.headers),
-        attachments
+        from: item.from, subject: item.subject, snippet: item.snippet,
+        headers: parseHeaderBox(item.headers), attachments
       }, {});
+    }
+
+    function getBucketKey(res) {
+      if (!res) return 'SPLIT_NOTIFICATIONS';
+      return res.category === 'PHISHING_SUSPECT' ? 'PHISHING' : (res.split || 'SPLIT_NOTIFICATIONS');
     }
 
     function reclassifyAll() {
@@ -560,15 +513,15 @@
     }
 
     function getVisibleItems() {
-      return inboxItems.filter(it => !it.archived && (activeSplit === 'ALL' || (it._res && it._res.split === activeSplit)));
+      return inboxItems.filter(it => !it.archived && (activeSplit === 'ALL' || getBucketKey(it._res) === activeSplit));
     }
 
     function renderSplitBar() {
       const bar = document.getElementById('splitBar');
       const live = inboxItems.filter(it => !it.archived);
-      const counts = { ALL: live.length };
+      const counts = { ALL: live.length, PHISHING: 0 };
       MK.TAXONOMY.SPLIT_IDS.forEach(sid => { counts[sid] = 0; });
-      live.forEach(it => { if (it._res && it._res.split) counts[it._res.split] = (counts[it._res.split] || 0) + 1; });
+      live.forEach(it => { const k = getBucketKey(it._res); counts[k] = (counts[k] || 0) + 1; });
 
       const tabs = [{ id: 'ALL', name: I18N[currentLang].allSplits, color: '#a78bfa' }].concat(
         MK.TAXONOMY.SPLIT_IDS.map(sid => ({
@@ -577,24 +530,31 @@
           color: MK.TAXONOMY.SPLITS[sid].color.backgroundColor
         }))
       );
+      if (counts.PHISHING > 0 || activeSplit === 'PHISHING') {
+        tabs.push({ id: 'PHISHING', name: '🛡️ ' + I18N[currentLang].phishTab, color: '#fb4c2f', isAlert: true });
+      }
 
-      bar.innerHTML = tabs.map((t, idx) => `
-        <button class="split-tab ${activeSplit === t.id ? 'active' : ''}" onclick="setActiveSplit('${t.id}')">
-          <span class="split-dot" style="background:${t.color}"></span>
+      bar.innerHTML = tabs.map(t => `
+        <button class="split-tab ${t.isAlert ? 'alert' : ''} ${activeSplit === t.id ? 'active' : ''}" onclick="setActiveSplit('${t.id}')">
+          <span class="dot" style="background:${t.color}"></span>
           <span>${t.name}</span>
-          <span class="split-count">${counts[t.id] || 0}</span>
-        </button>
-      `).join('');
+          <span class="cnt">${counts[t.id] || 0}</span>
+        </button>`).join('');
     }
 
     function renderInboxList() {
       const listEl = document.getElementById('inboxList');
       const visible = getVisibleItems();
+      const head = activeSplit === 'ALL'
+        ? (currentLang === 'tr' ? 'Tüm Gelen Kutusu' : 'All Inbox')
+        : (activeSplit === 'PHISHING' ? ('🛡️ ' + I18N[currentLang].phishTab) : MK.TAXONOMY.getSplitLabelName(activeSplit));
+      document.getElementById('splitHeading').textContent = head + ' (' + visible.length + ')';
+
       if (visible.length === 0) {
         listEl.innerHTML = `
           <div class="inbox-zero">
             <h3>✨ Inbox Zero!</h3>
-            <p>${currentLang === 'tr' ? 'Bu Split akışı tertemiz. Superhuman hızı!' : 'This Split stream is spotless. Pure Superhuman calm.'}</p>
+            <p>${currentLang === 'tr' ? 'Tertemiz. Odaklanmaya devam!' : 'Spotless. Pure Superhuman calm.'}</p>
             <button class="primary" onclick="resetDemoInbox()">↺ ${I18N[currentLang].resetBtn}</button>
           </div>`;
         return;
@@ -606,18 +566,19 @@
 
       listEl.innerHTML = visible.map(it => {
         const r = it._res;
-        const cat = MK.TAXONOMY.CATEGORIES[r.category] || MK.TAXONOMY.CATEGORIES.SYSTEM_AUTO;
+        const isPhish = r.category === 'PHISHING_SUSPECT';
+        const sp = isPhish ? MK.TAXONOMY.CATEGORIES.PHISHING_SUSPECT : (MK.TAXONOMY.SPLITS[r.split] || MK.TAXONOMY.SPLITS.SPLIT_NOTIFICATIONS);
+        const pillText = isPhish ? I18N[currentLang].phishTab : MK.TAXONOMY.getSplitDisplayLabel(r.split);
         const senderShort = (it.from.split('<')[0] || it.from).trim().replace(/^"|"$/g, '');
         return `
-          <div class="mail-row ${it.id === selectedId ? 'selected' : ''}" onclick="selectItem('${it.id}', true)">
+          <div class="mail-row ${isPhish ? 'phish' : ''} ${it.id === selectedId ? 'selected' : ''}" onclick="selectItem('${it.id}', true)">
+            <span class="dot" style="background:${sp.color.backgroundColor}"></span>
             <div class="mail-sender">${escapeHtml(senderShort)}</div>
             <div class="mail-mid">
               <div class="mail-subj">${escapeHtml(it.subject)}</div>
               <div class="mail-snip">${escapeHtml(it.snippet)}</div>
             </div>
-            <span class="mail-tag" style="background:${cat.color.backgroundColor};color:${cat.color.textColor}">
-              ${escapeHtml(MK.TAXONOMY.getCategoryDisplayLabel(r.category))}
-            </span>
+            <span class="mail-pill" style="background:${sp.color.backgroundColor};color:${sp.color.textColor}">${escapeHtml(pillText)}</span>
           </div>`;
       }).join('');
     }
@@ -641,51 +602,49 @@
       evaluateLive();
     }
 
-    function markSelectedDone(customLabel) {
+    function markSelectedDone(customMsg) {
       const visible = getVisibleItems();
       const idx = visible.findIndex(v => v.id === selectedId);
       if (idx === -1) return;
-      const item = visible[idx];
-      item.archived = true;
-      archiveStack.push(item.id);
+      visible[idx].archived = true;
+      archiveStack.push(visible[idx].id);
       const next = visible[idx + 1] || visible[idx - 1] || null;
       selectedId = next ? next.id : null;
       renderSplitBar();
       renderInboxList();
       if (next) selectItem(next.id, false);
-      showToast(customLabel || (currentLang === 'tr' ? '✓ Arşivlendi (Geri almak için z)' : '✓ Marked Done & Archived (press z to undo)'));
+      showToast(customMsg || (currentLang === 'tr' ? '✓ Arşivlendi (Geri al: z)' : '✓ Archived (press z to undo)'));
     }
 
     function snoozeSelected(tier) {
-      markSelectedDone('🌙 ' + (currentLang === 'tr' ? 'Ertelendi → ' : 'Snoozed → ') + tier);
+      const t = tier || (currentLang === 'tr' ? 'Akşam 18:00' : 'Evening 18:00');
+      markSelectedDone('🌙 ' + (currentLang === 'tr' ? 'Ertelendi → ' : 'Snoozed → ') + t);
     }
 
     function remindSelected() {
-      markSelectedDone('⏰ ' + (currentLang === 'tr' ? 'Hatırlat-2Gün kuruldu (yanıt gelmezse uyandırır)' : 'Remind-2Days set (wakes + drafts follow-up if no reply)'));
+      markSelectedDone('⏰ ' + (currentLang === 'tr' ? 'Hatırlat-2Gün kuruldu (yanıt yoksa uyandırır + taslak açar)' : 'Remind-2Days set (wakes + drafts bump if no reply)'));
     }
 
     function triggerUnsub() {
       const headers = parseHeaderBox(document.getElementById('inHeaders').value);
       const url = MK.ENGINE.extractUnsubscribeUrl(headers['list-unsubscribe'] || '');
       if (url) {
-        const oneClick = Boolean(headers['list-unsubscribe-post']);
-        showToast((oneClick ? '⚡ RFC 8058 1-Click Unsub: ' : '🚫 Unsub URL: ') + url);
+        showToast((headers['list-unsubscribe-post'] ? '⚡ 1-Click Unsub: ' : '🚫 Unsub: ') + url);
       } else {
-        showToast(currentLang === 'tr' ? 'Bu mailde List-Unsubscribe başlığı yok (gerçek/kişisel mail).' : 'No List-Unsubscribe header on this email.');
+        showToast(currentLang === 'tr' ? 'Abonelik linki yok (gerçek/kişisel mail).' : 'No unsubscribe link on this email.');
       }
     }
 
     function undoArchive() {
       if (!archiveStack.length) { showToast(currentLang === 'tr' ? 'Geri alınacak işlem yok.' : 'Nothing to undo.'); return; }
-      const id = archiveStack.pop();
-      const item = inboxItems.find(x => x.id === id);
+      const item = inboxItems.find(x => x.id === archiveStack.pop());
       if (item) {
         item.archived = false;
         selectedId = item.id;
         renderSplitBar();
         renderInboxList();
         selectItem(item.id, false);
-        showToast(currentLang === 'tr' ? '↺ Geri alındı!' : '↺ Restored to Inbox!');
+        showToast(currentLang === 'tr' ? '↺ Geri alındı' : '↺ Restored');
       }
     }
 
@@ -700,7 +659,7 @@
       });
       renderSplitBar();
       renderInboxList();
-      showToast('✨ Superhuman Sweep: ' + n + (currentLang === 'tr' ? ' gürültülü bülten/bildirim arşive süpürüldü!' : ' newsletters/notifications swept to archive!'));
+      showToast('✨ ' + n + (currentLang === 'tr' ? ' bülten/bildirim arşive süpürüldü!' : ' newsletters & notifications swept!'));
     }
 
     function resetDemoInbox() {
@@ -720,8 +679,6 @@
       MK.CONFIG.LABEL_PREFIX = lang === 'en' ? 'Layer' : 'Katman';
       document.getElementById('btnEn').classList.toggle('active', lang === 'en');
       document.getElementById('btnTr').classList.toggle('active', lang === 'tr');
-      document.getElementById('subtitle').textContent = I18N[lang].subtitle;
-      document.getElementById('btnBench').textContent = I18N[lang].benchBtn;
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const k = el.getAttribute('data-i18n');
         if (I18N[lang][k]) el.textContent = I18N[lang][k];
@@ -730,6 +687,11 @@
       renderSplitBar();
       renderInboxList();
       evaluateLive();
+    }
+
+    function copyChip(val) {
+      if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
+      showToast('📋 ' + (currentLang === 'tr' ? 'Kopyalandı: ' : 'Copied: ') + val);
     }
 
     function evaluateLive() {
@@ -743,72 +705,54 @@
         : [];
 
       const t0 = performance.now();
-      let res = MK.ENGINE.classify({ from, subject, snippet, headers, attachments }, {});
-      if (res.needsBodyInspection && snippet) {
-        res = MK.ENGINE.refineWithBody(res, snippet, '');
-      }
+      const res = MK.ENGINE.classify({ from, subject, snippet, headers, attachments }, {});
       const us = (performance.now() - t0) * 1000;
 
-      const sp = MK.TAXONOMY.SPLITS[res.split] || MK.TAXONOMY.SPLITS.SPLIT_NOTIFICATIONS;
-      const splitBadge = document.getElementById('outSplit');
-      splitBadge.textContent = '⚡ ' + (res.splitLabel || MK.TAXONOMY.getSplitLabelName(res.split));
-      splitBadge.style.background = sp.color.backgroundColor;
-      splitBadge.style.color = sp.color.textColor;
-
-      const cat = MK.TAXONOMY.CATEGORIES[res.category] || MK.TAXONOMY.CATEGORIES.SYSTEM_AUTO;
-      const badge = document.getElementById('outBadge');
-      badge.textContent = res.label;
-      badge.style.background = cat.color.backgroundColor;
-      badge.style.color = cat.color.textColor;
-
-      document.getElementById('outLayer').textContent =
-        (res.earlyExit ? '⚡ L' : '🔍 L') + res.stoppedAtLayer + (res.earlyExit ? ' 100% EARLY EXIT' : ' BODY CHECK');
-      document.getElementById('outRel').textContent = 'Dossier: ' + (res.relationship || 'UNKNOWN');
-      document.getElementById('outScore').textContent = 'Score: ' + res.score + ' (' + (res.confidence || 90) + '%)';
-      document.getElementById('outUrgency').textContent = 'Urgency: ' + (res.urgency || 'NORMAL');
-      document.getElementById('outDesc').textContent = currentLang === 'en' ? cat.descriptionEn : cat.description;
-      document.getElementById('liveUs').textContent = us.toFixed(0) + ' µs (' + (us / 1000).toFixed(3) + ' ms)';
-
-      const ex = res.extracted || {};
-      const exParts = [
-        ex.otp ? 'OTP: ' + ex.otp : '',
-        ex.pnr ? 'PNR: ' + ex.pnr : '',
-        ex.tracking ? 'Tracking: ' + ex.tracking : '',
-        ex.amount ? 'Amount: ' + ex.amount : '',
-        ex.hasImportantAttachment ? '📎 Paper Trail' : '',
-        ex.oneClickUnsub ? '⚡ RFC 8058 1-Click Unsub' : (ex.unsubscribeUrl ? '🚫 Unsub Link Ready' : '')
-      ].filter(Boolean);
-      const exEl = document.getElementById('outExtracted');
-      if (exParts.length) {
-        exEl.style.display = 'block';
-        exEl.textContent = 'Extracted (Zero-AI): ' + exParts.join(' · ');
+      const isPhish = res.category === 'PHISHING_SUSPECT';
+      const badgeEl = document.getElementById('outSplit');
+      if (isPhish) {
+        badgeEl.textContent = '🛡️ ' + res.label;
+        badgeEl.style.background = '#fb4c2f';
+        badgeEl.style.color = '#ffffff';
       } else {
-        exEl.style.display = 'none';
+        const sp = MK.TAXONOMY.SPLITS[res.split] || MK.TAXONOMY.SPLITS.SPLIT_NOTIFICATIONS;
+        badgeEl.textContent = res.splitLabel || MK.TAXONOMY.getSplitLabelName(res.split);
+        badgeEl.style.background = sp.color.backgroundColor;
+        badgeEl.style.color = sp.color.textColor;
       }
 
-      const entries = Object.entries(res.scores || {})
-        .filter(([, v]) => v > 0)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5);
-      const maxVal = entries.length ? Math.max(entries[0][1], 100) : 100;
+      document.getElementById('outRel').textContent = res.relationship || 'UNKNOWN';
+      document.getElementById('outConf').textContent = (res.confidence || 90) + '% · L' + res.stoppedAtLayer;
+      document.getElementById('viewSubject').textContent = subject || '(No subject)';
+      document.getElementById('viewFrom').textContent = from || '-';
+      document.getElementById('viewSnippet').textContent = snippet || '-';
+      document.getElementById('liveUs').textContent = us.toFixed(0) + ' µs';
+      document.getElementById('outCatDetail').textContent = 'Internal 28-Cat: ' + res.label + ' (Score ' + res.score + ', ' + res.urgency + ')';
 
+      const ex = res.extracted || {};
+      const chips = [];
+      if (ex.otp) chips.push({ text: '🔐 OTP: ' + ex.otp, copy: ex.otp });
+      if (ex.pnr) chips.push({ text: '✈️ PNR: ' + ex.pnr, copy: ex.pnr });
+      if (ex.tracking) chips.push({ text: '📦 ' + ex.tracking, copy: ex.tracking });
+      if (ex.amount) chips.push({ text: '💳 ' + ex.amount, copy: ex.amount });
+      if (ex.hasImportantAttachment) chips.push({ text: '📎 ' + (attachRaw || 'Document'), copy: attachRaw || 'Document' });
+      if (ex.oneClickUnsub) chips.push({ text: '⚡ RFC 8058 1-Click Unsub', copy: ex.unsubscribeUrl || '' });
+      document.getElementById('outChips').innerHTML = chips.map(c =>
+        `<span class="chip" onclick="copyChip('${escapeHtml(c.copy)}')">${escapeHtml(c.text)}</span>`
+      ).join('');
+
+      const entries = Object.entries(res.scores || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const maxVal = entries.length ? Math.max(entries[0][1], 100) : 100;
       document.getElementById('outBars').innerHTML = entries.map(([id, val]) => {
         const c = MK.TAXONOMY.CATEGORIES[id];
-        const name = MK.TAXONOMY.getCategoryDisplayLabel(id);
         const pct = Math.min(100, Math.round((val / maxVal) * 100));
         return `<div class="bar-row">
-          <span>${name}</span>
+          <span>${MK.TAXONOMY.getCategoryDisplayLabel(id)}</span>
           <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c.color.backgroundColor}"></div></div>
           <span class="bar-score">${val}</span>
         </div>`;
-      }).join('') || '<div style="color:var(--muted);font-size:0.8rem;">Fallback: Automated & System</div>';
-
-      document.getElementById('outReasons').innerHTML = (res.reasons || []).map(r => `<div class="reason-line">${escapeHtml(r)}</div>`).join('')
-        || '<div class="reason-line">Fallback default</div>';
-    }
-
-    function escapeHtml(s) {
-      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }).join('');
+      document.getElementById('outReasons').innerHTML = (res.reasons || []).map(r => `<div class="reason-line">${escapeHtml(r)}</div>`).join('');
     }
 
     function runBrowserBenchmark() {
@@ -818,59 +762,45 @@
         attachments: p.attach ? [{ filename: p.attach, mimeType: '' }] : []
       }));
       for (let i = 0; i < 200; i++) MK.ENGINE.classify(samples[i % samples.length], {});
-
       const N = 10000;
       const t0 = performance.now();
       for (let i = 0; i < N; i++) MK.ENGINE.classify(samples[i % samples.length], {});
       const ms = performance.now() - t0;
-      const avgUs = (ms * 1000) / N;
-      const perSec = Math.round(N / (ms / 1000));
-
       const box = document.getElementById('benchBox');
       box.style.display = 'block';
-      box.innerHTML = `⚡ <strong>Browser Benchmark Complete:</strong> ${N.toLocaleString()} emails in <strong>${ms.toFixed(1)} ms</strong> · <strong>${avgUs.toFixed(1)} µs/email</strong> · <strong>${perSec.toLocaleString()} emails/sec</strong> (Zero AI)`;
+      box.innerHTML = `⚡ <strong>${N.toLocaleString()} emails</strong> in <strong>${ms.toFixed(1)} ms</strong> (${((ms * 1000) / N).toFixed(1)} µs/email · <strong>${Math.round(N / (ms / 1000)).toLocaleString()} emails/sec</strong> · Zero AI)`;
     }
 
-    // Superhuman Command Palette (Cmd+K / Ctrl+K)
+    // Superhuman Cmd+K Command Palette
     function getCommands() {
       const cmds = [
-        { label: '✨ Sweep Noise to Inbox Zero (News & Notifications)', key: 'Sweep', run: () => sweepDemoInbox() },
+        { label: '✨ Sweep Newsletters & Notifications (Inbox Zero)', key: 'Sweep', run: () => sweepDemoInbox() },
         { label: '✓ Mark Selected Done (Archive)', key: 'e', run: () => markSelectedDone() },
-        { label: '🌙 Snooze → Later Today (18:00)', key: 'h', run: () => snoozeSelected('Evening 18:00') },
+        { label: '🌙 Snooze → Evening (18:00)', key: 'h', run: () => snoozeSelected('Evening 18:00') },
         { label: '☀️ Snooze → Tomorrow (08:00)', key: 'Snooze', run: () => snoozeSelected('Tomorrow 08:00') },
-        { label: '🗓️ Snooze → Weekend (Sat 10:00)', key: 'Snooze', run: () => snoozeSelected('Weekend Sat 10:00') },
-        { label: '📅 Snooze → Next Monday (08:00)', key: 'Snooze', run: () => snoozeSelected('Next Monday 08:00') },
-        { label: '⏰ Remind Me If No Reply (2 Days + Auto-Draft)', key: 'r', run: () => remindSelected() },
-        { label: '🚫 Check 1-Click Unsubscribe Link', key: 'u', run: () => triggerUnsub() },
-        { label: '⚡ Run 10,000-Email Zero-AI Benchmark', key: 'Bench', run: () => runBrowserBenchmark() },
-        { label: '🌐 Switch Language (EN / TR)', key: 'Lang', run: () => setLang(currentLang === 'en' ? 'tr' : 'en') },
+        { label: '⏰ Remind Me If No Reply (2 Days)', key: 'r', run: () => remindSelected() },
+        { label: '🚫 Check 1-Click Unsubscribe', key: 'u', run: () => triggerUnsub() },
+        { label: '🧪 Test Custom Email / Drop .eml', key: 'Lab', run: () => { document.getElementById('customDrawer').open = true; } },
+        { label: '⚡ Run 10,000-Email Benchmark', key: 'Bench', run: () => { document.querySelectorAll('details')[1].open = true; runBrowserBenchmark(); } },
+        { label: '🌐 Switch Language (TR / EN)', key: 'Lang', run: () => setLang(currentLang === 'en' ? 'tr' : 'en') },
         { label: '↺ Reset Demo Inbox', key: 'Reset', run: () => resetDemoInbox() }
       ];
-      cmds.push({ label: '📂 Jump Split: All Inbox', key: 'Split', run: () => setActiveSplit('ALL') });
+      cmds.push({ label: '📂 Split: All Inbox', key: 'Split', run: () => setActiveSplit('ALL') });
       MK.TAXONOMY.SPLIT_IDS.forEach(sid => {
-        cmds.push({
-          label: '📂 Jump Split: ' + MK.TAXONOMY.getSplitLabelName(sid),
-          key: 'Split',
-          run: () => setActiveSplit(sid)
-        });
+        cmds.push({ label: '📂 Split: ' + MK.TAXONOMY.getSplitLabelName(sid), key: 'Split', run: () => setActiveSplit(sid) });
       });
       return cmds;
     }
 
     function openCmdPalette() {
-      const bd = document.getElementById('cmdBackdrop');
-      bd.classList.add('open');
+      document.getElementById('cmdBackdrop').classList.add('open');
       const inp = document.getElementById('cmdInput');
       inp.value = '';
       cmdCursor = 0;
       renderCmdList();
       inp.focus();
     }
-
-    function closeCmdPalette() {
-      document.getElementById('cmdBackdrop').classList.remove('open');
-    }
-
+    function closeCmdPalette() { document.getElementById('cmdBackdrop').classList.remove('open'); }
     function renderCmdList() {
       const q = document.getElementById('cmdInput').value.trim().toLowerCase();
       const filtered = getCommands().filter(c => c.label.toLowerCase().includes(q));
@@ -879,22 +809,17 @@
       if (cmdCursor >= filtered.length) cmdCursor = 0;
       listEl.innerHTML = filtered.map((c, idx) => `
         <div class="cmd-item ${idx === cmdCursor ? 'active' : ''}" onclick="execCmd(${idx})">
-          <span>${escapeHtml(c.label)}</span>
-          <kbd>${escapeHtml(c.key)}</kbd>
+          <span>${escapeHtml(c.label)}</span><kbd>${escapeHtml(c.key)}</kbd>
         </div>`).join('');
     }
-
     function execCmd(idx) {
       const cmds = document.getElementById('cmdList')._cmds || [];
       if (cmds[idx]) { closeCmdPalette(); cmds[idx].run(); }
     }
 
     document.addEventListener('keydown', e => {
-      const isCmdK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
-      if (isCmdK) { e.preventDefault(); openCmdPalette(); return; }
-
-      const modalOpen = document.getElementById('cmdBackdrop').classList.contains('open');
-      if (modalOpen) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); return; }
+      if (document.getElementById('cmdBackdrop').classList.contains('open')) {
         const cmds = document.getElementById('cmdList')._cmds || [];
         if (e.key === 'Escape') { closeCmdPalette(); return; }
         if (e.key === 'ArrowDown') { e.preventDefault(); cmdCursor = (cmdCursor + 1) % Math.max(1, cmds.length); renderCmdList(); return; }
@@ -902,32 +827,19 @@
         if (e.key === 'Enter') { e.preventDefault(); execCmd(cmdCursor); return; }
         return;
       }
-
       const tag = (e.target && e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea') return;
-
       const visible = getVisibleItems();
       const idx = visible.findIndex(v => v.id === selectedId);
-      if (e.key === 'j' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        if (visible.length) selectItem(visible[(idx + 1) % visible.length].id, true);
-      } else if (e.key === 'k' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (visible.length) selectItem(visible[(idx - 1 + visible.length) % visible.length].id, true);
-      } else if (e.key === 'e') {
-        e.preventDefault(); markSelectedDone();
-      } else if (e.key === 'h') {
-        e.preventDefault(); snoozeSelected('Evening 18:00');
-      } else if (e.key === 'r') {
-        e.preventDefault(); remindSelected();
-      } else if (e.key === 'u') {
-        e.preventDefault(); triggerUnsub();
-      } else if (e.key === 'z') {
-        e.preventDefault(); undoArchive();
-      }
+      if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); if (visible.length) selectItem(visible[(idx + 1) % visible.length].id, true); }
+      else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); if (visible.length) selectItem(visible[(idx - 1 + visible.length) % visible.length].id, true); }
+      else if (e.key === 'e') { e.preventDefault(); markSelectedDone(); }
+      else if (e.key === 'h') { e.preventDefault(); snoozeSelected(); }
+      else if (e.key === 'r') { e.preventDefault(); remindSelected(); }
+      else if (e.key === 'u') { e.preventDefault(); triggerUnsub(); }
+      else if (e.key === 'z') { e.preventDefault(); undoArchive(); }
     });
 
-    // Minimal zero-dependency client-side .eml parser
     function parseEml(text) {
       const splitIdx = text.search(/\r?\n\r?\n/);
       const rawHead = splitIdx !== -1 ? text.slice(0, splitIdx) : text;
@@ -945,36 +857,34 @@
       const attachMatches = [...text.matchAll(/filename\*?=["']?([^"';\r\n]+)["']?/gi)].map(m => m[1]);
       const interesting = ['list-unsubscribe', 'list-unsubscribe-post', 'list-id', 'precedence', 'auto-submitted', 'in-reply-to',
         'authentication-results', 'dkim-signature', 'content-type', 'x-github-reason', 'x-substack-id', 'x-klaviyo-campaign-id'];
-      const headerLines = interesting.filter(k => headers[k]).map(k => k + ': ' + headers[k]);
-
       document.getElementById('inFrom').value = MK.AC.decodeRfc2047(headers['from'] || '');
       document.getElementById('inSubject').value = MK.AC.decodeRfc2047(headers['subject'] || '');
-      const cleanBody = rawBody.replace(/=\r?\n/g, '').replace(/=3D/gi, '=').replace(/<[^>]+>/g, ' ').slice(0, 800).trim();
-      document.getElementById('inSnippet').value = cleanBody;
+      document.getElementById('inSnippet').value = rawBody.replace(/=\r?\n/g, '').replace(/=3D/gi, '=').replace(/<[^>]+>/g, ' ').slice(0, 800).trim();
       document.getElementById('inAttach').value = [...new Set(attachMatches)].join(', ');
-      document.getElementById('inHeaders').value = headerLines.join('\n');
+      document.getElementById('inHeaders').value = interesting.filter(k => headers[k]).map(k => k + ': ' + headers[k]).join('\n');
+      document.getElementById('customDrawer').open = true;
       evaluateLive();
       showToast('📥 .eml inspected 100% locally in RAM');
     }
 
-    const dz = document.getElementById('dropzone');
-    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
-    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
-    dz.addEventListener('drop', e => {
-      e.preventDefault();
-      dz.classList.remove('drag');
-      const file = e.dataTransfer.files && e.dataTransfer.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => parseEml(String(reader.result || ''));
-      reader.readAsText(file);
+    ['dropzone', 'dropPane'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag'); });
+      el.addEventListener('dragleave', () => el.classList.remove('drag'));
+      el.addEventListener('drop', e => {
+        e.preventDefault();
+        el.classList.remove('drag');
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => parseEml(String(reader.result || ''));
+        reader.readAsText(file);
+      });
     });
 
-    // Init
-    document.getElementById('mDomains').textContent = MK.DOMAINS.DOMAIN_COUNT;
-    document.getElementById('mPatterns').textContent = MK.PATTERNS.PATTERN_COUNT;
     resetDemoInbox();
-    setLang('en');
+    setLang(currentLang);
   </script>
 </body>
 </html>

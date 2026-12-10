@@ -1,5 +1,21 @@
 # Changelog
 
+## v5.1.0 — Practical Simplicity Presets & Round-6 Deep Bug Audit (12 Critical Production Fixes)
+- **Zero-Clutter 1-Line `PRESET` Selector (`src/01_Config.gs`):**
+  - **`PRESET: 'SUPERHUMAN'`** *(New Clean Default!)*: Creates ONLY **15 crisp colored labels** in Gmail sidebar (7 Split Inboxes + Red Phishing Alert + 5 daily actions: `Snooze-Evening`, `Snooze-Tomorrow`, `Remind-2Days`, `Follow-up Due`, `BlackHole`) while running the full 28-category 9-layer engine invisibly under the hood!
+  - **`PRESET: 'INBOX_ZERO'`**: Same clean 15 labels + auto-archives `News & Marketing` & `Notifications` out of Primary Inbox.
+  - **`PRESET: 'PRO'`**: Full 48-label power-user mode (28 sub-categories + 7 Splits + 11 workflows).
+  - Added 1-word top-of-menu entry points: **`baslat()`**, **`testEt()`**, **`supur()`**.
+- **12 Round-6 Production Bug Fixes:**
+  1. **Phishing Isolation:** `PHISHING_SUSPECT` no longer maps to `SPLIT_VIP`, never gets VIP-starred, and ALWAYS keeps its bright-red `Phishing Suspect` label even in Simple / Splits-Only mode.
+  2. **Clean VIP Starring:** `SUPERHUMAN_STAR_VIP` only auto-stars `VIP_PRIORITY` (never stars 2FA/OTP codes or phishing!).
+  3. **Homoglyph False-Positive Elimination:** `hasMixedScriptHomoglyph()` now checks mixed scripts **per word** instead of whole-string — eliminating false positives on `"β-release"`, `"Δ latency"`, and `"Привет Alex"` while adding **RFC 2047 Base64 decoding** (`=?UTF-8?B?...?=`) to catch encoded Cyrillic spoofs!
+  4. **Transient `429`/`5xx` Timer Protection:** `processSnoozeWorkflow()` and `processRemindMeWorkflow()` preserve scheduled timers on transient `429`/`5xx` errors instead of deleting them.
+  5. **Incoming-Email Remind-Me Fix:** Tagging an unanswered incoming email with `Remind-2Days` no longer falsely cancels as "already replied" when due.
+  6. **Simple-Mode Sweep & Unsubscribe Radar:** `sweepInboxZero()` and `scanUnsubscribeRadar()` now match both `Split/*` and `Katman/*` labels.
+  7. **Fallback Worker & Stale Cache Parity:** `applyDecisionFallback()` and `runFallbackWorker()` now clear stale Snooze/Remind/Awaiting labels; `applyDecisionApi()` refreshes `removeLabelIds` on stale-cache retry; cache keys include active `PRESET` & `LANGUAGE`; `processSnoozeWorkflow()` never pushes already-scheduled wake times forward on retries.
+- **Calm Superhuman Live Playground (`docs/index.html`):** Decluttered 2-pane Superhuman layout, dedicated red `🛡️ Phishing` pill, 1-click Copy on OTP/PNR/Tracking/Amount chips, browser TR/EN auto-detect, and collapsible drawers for `.eml` testing & technical trace.
+
 ## v5.0.0 — Superhuman Edition (7 Split Inboxes, 48 Colored Labels, 4-Tier Snooze, Remind-Me + Auto-Draft, Sweep, Unsub Radar & `Cmd+K` Playground)
 - **7 Superhuman Colored Split Inboxes (`Split/*`) + 1-Click `superhumanModunuAc()`:** Every email routes to its clean Split (`Split/VIP`, `Split/People`, `Split/Calendar`, `Split/Docs & Code`, `Split/Finance & Orders`, `Split/News & Marketing`, `Split/Notifications`) alongside 28 categories (or toggle `SUPERHUMAN_SPLITS_ONLY: true`). `superhumanModunuAc()` sets up all **48 colored Gmail labels**, 24/7 triggers, and emails a copy-paste **Gmail Multiple Inboxes & Keyboard Shortcuts Setup Card**.
 - **Superhuman Inbox Zero Mode (`SUPERHUMAN_INBOX_ZERO_MODE` + `inboxZeroTemizle()` Sweep):** Optional auto-archiving of `SPLIT_NEWS` & `SPLIT_NOTIFICATIONS` + VIP auto-starring + 1-click Sweep for expired OTPs (>24h), old read newsletters/notifications, promos, and cold outreach.

@@ -1,16 +1,16 @@
 <div align="center">
 
-# MailKatman v5.0 — Superhuman Edition
+# MailKatman v5.1 — Practical Superhuman Edition
 
-**Zero-AI Superhuman Alternative for Gmail (~17,900 emails/sec) — 7 Split Inboxes, 48 Colored Labels, 4-Tier Auto-Snooze, Remind-Me + Auto-Draft, Inbox Zero Sweep, 300k+ 20× Hybrid Memory & `Cmd+K` Live Playground — 24/7 Free on Google Apps Script**
+**Calm, Zero-AI Superhuman Alternative for Gmail (~18,000 emails/sec) — Clean 15-Label Default Split Inbox (or 48-Label PRO), 4-Tier Auto-Snooze, Remind-Me + Auto-Draft, Inbox Zero Sweep, 300k+ 20× Hybrid Memory & `Cmd+K` Live Playground — 24/7 Free on Google Apps Script**
 
-*No LLMs. No $30/mo subscription. No servers. No external dependencies. Runs 100% inside your own Google account in 56 microseconds.*
+*No LLMs. No $30/mo subscription. No sidebar clutter. 1-line preset (`SUPERHUMAN` / `INBOX_ZERO` / `PRO`), 1-click `baslat()` setup.*
 
-[![Tests](https://img.shields.io/badge/Tests-420%2F420%20Passing-10b981?style=for-the-badge)](tests/run_tests.js)
-[![Early Exit](https://img.shields.io/badge/Early--Exit-100%25%20Zero--Body-0ea5e9?style=for-the-badge)](#benchmarks--verification-420-check-fortress)
-[![Speed](https://img.shields.io/badge/Speed-~17%2C900%20emails%2Fsec-06b6d4?style=for-the-badge)](#benchmarks--verification-420-check-fortress)
+[![Tests](https://img.shields.io/badge/Tests-425%2F425%20Passing-10b981?style=for-the-badge)](tests/run_tests.js)
+[![Early Exit](https://img.shields.io/badge/Early--Exit-100%25%20Zero--Body-0ea5e9?style=for-the-badge)](#benchmarks--verification-425-check-fortress)
+[![Speed](https://img.shields.io/badge/Speed-~18%2C000%20emails%2Fsec-06b6d4?style=for-the-badge)](#benchmarks--verification-425-check-fortress)
 [![Memory](https://img.shields.io/badge/L1%2BL2%20Memory-300%2C000%2B%20Records-f59e0b?style=for-the-badge)](#20-hybrid-memory-architecture-300000-records)
-[![Labels](https://img.shields.io/badge/Colored%20Labels-48%20Gmail%20Colors-7c3aed?style=for-the-badge)](#48-color-coded-labels-7-splits--28-categories--11-workflows)
+[![Presets](https://img.shields.io/badge/Presets-15%20Clean%20%7C%2048%20Pro%20Labels-7c3aed?style=for-the-badge)](#60-second-setup-247-free)
 [![Zero AI](https://img.shields.io/badge/AI%20%2F%20LLM-0%25%20Zero--AI-10b981?style=for-the-badge)](SECURITY.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
@@ -72,13 +72,13 @@ flowchart LR
 
 ---
 
-## 60-Second Setup (24/7 Free)
+## 60-Second Setup (24/7 Free — Only 3 Lines to Know!)
 
 1. Open [script.google.com](https://script.google.com) → **New Project** (`MailKatman`).
-2. Replace `Code.gs` with the entire contents of **[`dist/MailKatman_TekDosya.gs`](dist/MailKatman_TekDosya.gs)** and save (`Ctrl+S`).
-3. *(Optional for English labels)* Set `LANGUAGE: 'en'` at the top of the file.
-4. *(Recommended for all 48 Colored Labels & Delta Sync)* Left sidebar **Services (+)** → **Gmail API** → **Add**.
-5. Run **`superhumanModunuAc`** for 1-click Superhuman setup (48 colored labels + 24/7 triggers + Gmail Multiple Inboxes Setup Card emailed to you)! *(Upgrading? Run **`renkleriGuncelle`** once to patch all 48 colors!)*
+2. Replace `Code.gs` with **[`dist/MailKatman_TekDosya.gs`](dist/MailKatman_TekDosya.gs)** and save (`Ctrl+S`).
+3. At the top of the file, choose your 1-line preset (`'SUPERHUMAN'` = **15 clean colored labels**, `'INBOX_ZERO'` = 15 labels + auto-archive noise, `'PRO'` = all 48 labels) and optional `LANGUAGE: 'en'`.
+4. Left sidebar **Services (+)** → **Gmail API** → **Add**.
+5. Run **`baslat`** — done! Sets up your colored labels, starts 24/7 sorting, and emails you your **Gmail Multiple Inboxes & Keyboard Shortcuts Setup Card**. *(Preview first with `testEt`; sweep old clutter anytime with `supur`.)*
 
 ---
 
@@ -91,17 +91,18 @@ flowchart LR
 
 ---
 
-## Benchmarks & Verification (420-Check Fortress)
+## Benchmarks & Verification (425-Check Fortress)
 
 Verified locally with zero dependencies (`node tests/run_tests.js`):
 
 ```text
-Total Automated Assertions              : 420 / 420 PASSED (0 failed)
+Total Automated Assertions              : 425 / 425 PASSED (0 failed)
 Zero-Body Early-Exit Rate               : 96 / 96 (100%)
-Engine Knowledge Base                   : 28 categories + 7 Splits + 11 workflows (48 colored labels) · 915 domains · 649 patterns (7,085 AC nodes)
+Default Clean Preset (SUPERHUMAN)       : 15 colored labels (PRO preset: 48 colored labels)
+Engine Knowledge Base                   : 28 categories + 7 Splits + 11 workflows · 915 domains · 649 patterns (7,085 AC nodes)
 20x L1+L2 Memory Stress Test            : 30,000 records lossless (max L1 shard 7,340 B <= 8,200 B)
-30,000-Email Throughput Benchmark (V8)  : 55.6 µs/email · 17,977 emails/sec (Zero AI)
-Single-File GAS Bundle                  : 289.0 KB (9 modules, 0 dependencies)
+30,000-Email Throughput Benchmark (V8)  : 72.3 µs/email · 13,829 emails/sec (Zero AI)
+Single-File GAS Bundle                  : 290.8 KB (9 modules, 0 dependencies)
 ```
 
 Try **`Cmd+K`** and **`j / k / e / h`** right now in the **[Live Superhuman Playground](https://fkalsasx.github.io/mail-katman/)**!

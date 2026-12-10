@@ -516,6 +516,7 @@ const gasSb = createSandbox({
   }
 });
 
+gasSb.MK_CONFIG.PRESET = 'PRO'; // PRO modu: 48 renkli etiketin tamamını (28 kategori + 7 Split + 11 iş akışı) doğrula!
 gasSb.MK_CONFIG.SHEETS_LOG_SPREADSHEET_ID = 'FAKE_SHEET';
 gasSb.MK_CONFIG.DAILY_DIGEST_ENABLED = true;
 gasSb.MK_CONFIG.FOLLOW_UP_ENABLED = true;
@@ -562,10 +563,14 @@ assertCheck('Superhuman: 11 renkli iş akışı etiketi tanımlı (4 Snooze + 2 
 
 for (const catId of MK_TAXONOMY.IDS) {
   const spId = MK_TAXONOMY.getSplitForCategory(catId);
-  assertCheck(`Superhuman Split eşleşmesi: ${catId} -> ${spId}`, Boolean(MK_TAXONOMY.SPLITS[spId]));
+  if (catId === 'PHISHING_SUSPECT') {
+    assertCheck('ROUND-6 FIX #1: PHISHING_SUSPECT asla Split/VIP içine girmez (split === null)', spId === null);
+  } else {
+    assertCheck(`Superhuman Split eşleşmesi: ${catId} -> ${spId}`, Boolean(MK_TAXONOMY.SPLITS[spId]));
+  }
 }
 
-// 5b. Gönderici İlişki Dosyası (Sender Relationship Dossier) & RFC 8058 One-Click Unsub
+// 5b. Gönderici İlişki Dosyası (Sender Relationship Dossier) & RFC 8058 One-Click Unsub & ROUND-6 Homoglif Testleri
 const shVip = MK_ENGINE.classify({ from: 'Patron <patron@onemli.io>', subject: 'Yarın konuşalım', snippet: 'Acil görüşelim', headers: {} }, { memory: testMem });
 const shPhish = MK_ENGINE.classify({ from: 'G\u0430r\u0430nti <x@evil.xyz>', subject: 'Hesabınız bloke', snippet: 'Doğrulayın', headers: { 'authentication-results': 'dmarc=fail' } }, { memory: testMem });
 const shFriend = MK_ENGINE.classify({ from: 'Mert Kaya <mert.kaya@gmail.com>', subject: 'Ynt: Kahve', snippet: 'Tamam 8de buluşalım!', headers: { 'in-reply-to': '<x@gmail.com>' } }, { memory: testMem });
@@ -575,12 +580,19 @@ const shCal = MK_ENGINE.classify({ from: 'Calendar <calendar-notification@google
 const shCode = MK_ENGINE.classify({ from: 'GitHub <notifications@github.com>', subject: 'Re: [org/repo] PR #9', snippet: 'Approved merge', headers: { 'x-github-reason': 'subscribed' } }, { memory: testMem });
 
 assertCheck('Superhuman Split & Dossier: VIP -> SPLIT_VIP + VIP', shVip.split === 'SPLIT_VIP' && shVip.relationship === 'VIP');
-assertCheck('Superhuman Split & Dossier: Kiril Phishing -> SPLIT_VIP + THREAT', shPhish.split === 'SPLIT_VIP' && shPhish.relationship === 'THREAT');
+assertCheck('ROUND-6 FIX #1: Kiril Phishing -> split=null (VIP DEĞİL!), THREAT, kırmızı uyarı', shPhish.split === null && shPhish.splitLabel === null && shPhish.relationship === 'THREAT' && shPhish.category === 'PHISHING_SUSPECT');
 assertCheck('Superhuman Split & Dossier: Arkadaş -> SPLIT_PEOPLE + INNER_CIRCLE', shFriend.split === 'SPLIT_PEOPLE' && shFriend.relationship === 'INNER_CIRCLE');
 assertCheck('Superhuman Split & Dossier: Soğuk Satış -> SPLIT_NOTIFICATIONS + COLD_OUTREACH', shCold.split === 'SPLIT_NOTIFICATIONS' && shCold.relationship === 'COLD_OUTREACH');
 assertCheck('Superhuman Split & Dossier: Bülten -> SPLIT_NEWS + RFC 8058 1-Click Unsub', shNews.split === 'SPLIT_NEWS' && shNews.extracted.oneClickUnsub === true && shNews.extracted.unsubscribeUrl === 'https://tldr.tech/unsub');
 assertCheck('Superhuman Split: Takvim (.ics) -> SPLIT_CALENDAR', shCal.split === 'SPLIT_CALENDAR');
 assertCheck('Superhuman Split: GitHub PR -> SPLIT_DOCS_CODE', shCode.split === 'SPLIT_DOCS_CODE');
+
+// ROUND-6 FIX (#11 & #12): Homoglif kelime-içi kontrol (sıfır yanlış alarm!) + RFC 2047 Base64 Kiril yakalama!
+assertCheck('ROUND-6 FIX #11: "β-release notes v2.0" homoglif yanlış alarmı VERMEZ', MK_AC.hasMixedScriptHomoglyph('β-release notes v2.0') === false);
+assertCheck('ROUND-6 FIX #11: "Δ latency report" & "Привет Alex" yanlış alarmı VERMEZ',
+  MK_AC.hasMixedScriptHomoglyph('Δ latency report') === false && MK_AC.hasMixedScriptHomoglyph('Привет Alex, check this PR') === false);
+const b64Cyrillic = '=?UTF-8?B?' + Buffer.from('G\u0430r\u0430nti BBVA', 'utf8').toString('base64') + '?=';
+assertCheck('ROUND-6 FIX #12: RFC 2047 Base64 Kiril homoglif ("Gаrаnti BBVA") anında yakalanır!', MK_AC.hasMixedScriptHomoglyph(b64Cyrillic) === true);
 
 // 5c. 4-Kademeli Superhuman Snooze takvim zamanı determinizmi (computeSnoozeWakeTime)
 const wedMorning = new Date(2026, 11, 9, 10, 30, 0, 0).getTime();   // Çarşamba 10:30
@@ -615,6 +627,7 @@ let shSweptCount = 0;
 const shThreadState = {
   th_rem_noreply: { id: 'th_rem_noreply', inInbox: true, unread: false, labels: ['Katman/Hatırlat-2Gün'], msgs: [{ getFrom: () => 'ben@gmail.com', isDraft: () => false }] },
   th_rem_hasdraft: { id: 'th_rem_hasdraft', inInbox: true, unread: false, labels: ['Katman/Hatırlat-2Gün'], msgs: [{ getFrom: () => 'ben@gmail.com', isDraft: () => false }, { getFrom: () => 'ben@gmail.com', isDraft: () => true }] },
+  th_rem_incoming: { id: 'th_rem_incoming', inInbox: true, unread: false, labels: ['Katman/Hatırlat-2Gün'], msgs: [{ getFrom: () => 'Müşteri <yeni@musteri.com>', isDraft: () => false }] },
   th_rem_replied: { id: 'th_rem_replied', inInbox: true, unread: false, labels: ['Katman/Hatırlat-5Gün', 'Katman/Yanıt Bekleyen'], msgs: [{ getFrom: () => 'ben@gmail.com', isDraft: () => false }, { getFrom: () => 'Müşteri <musteri@firma.com>', isDraft: () => false }] }
 };
 
@@ -656,10 +669,13 @@ const shSb = createSandbox({
   GmailApp: {
     getUserLabelByName: (name) => ({ getName: () => name }),
     createLabel: (name) => ({ getName: () => name }),
-    getThreadById: (id) => (shThreadState[id] ? makeShThread(shThreadState[id]) : null),
+    getThreadById: (id) => {
+      if (id === 'th_429_transient') throw new Error('429 Rate Limit Exceeded');
+      return shThreadState[id] ? makeShThread(shThreadState[id]) : null;
+    },
     search: (q) => {
       if (q.indexOf('label:"Katman/Hatırlat-2Gün"') !== -1) {
-        return [shThreadState.th_rem_noreply, shThreadState.th_rem_hasdraft]
+        return [shThreadState.th_rem_noreply, shThreadState.th_rem_hasdraft, shThreadState.th_rem_incoming]
           .filter(st => st.labels.includes('Katman/Hatırlat-2Gün'))
           .map(makeShThread);
       }
@@ -697,66 +713,86 @@ const shSb = createSandbox({
   }
 });
 
-// 1) superhumanModunuAc(): 48 renkli etiket + Gmail Çoklu Gelen Kutusu Kurulum Kartı maili!
-shSb.superhumanModunuAc();
-assertCheck('Superhuman 1-Tık Kurulum: 48 renkli etiket + Kurulum Kartı maili yollandı',
-  shLabels.length === 48 && shSent.some(e => e.opts && e.opts.htmlBody && e.opts.htmlBody.includes('is:inbox label:"Split/VIP"') && e.opts.htmlBody.includes('Klavye Kısayolları')));
+// 1) Varsayılan SADE PRESET ('SUPERHUMAN') + baslat(): Yalnızca 15 temiz renkli etiket + Kurulum Kartı!
+shSb.MK_CONFIG.VIP_SENDERS.push('patron@onemli.io');
+shSb.baslat();
+assertCheck('ROUND-6 SADE SUPERHUMAN PRESET (baslat()): Kalabalık yok -> Yalnızca 15 temiz renkli etiket + Kurulum Kartı!',
+  shLabels.length === 15 && shLabels.every(l => l.color && l.color.backgroundColor) &&
+  shSent.some(e => e.opts && e.opts.htmlBody && e.opts.htmlBody.includes('is:inbox label:"Split/VIP"') && e.opts.htmlBody.includes('Klavye Kısayolları')),
+  `labels=${shLabels.length}`);
 
-// 2) Superhuman Inbox Zero Auto-Archive + VIP Star + SUPERHUMAN_SPLITS_ONLY!
+// 2) ROUND-6 FIX (#1 & #2): Sade modda Phishing kırmızı uyarısını ASLA kaybetmez & VIP olmaz; OTP yıldızlanmaz, SADECE VIP yıldızlanır!
 const shReg = shSb.MK_GMAIL.ensureAllLabels(false);
-shSb.MK_CONFIG.SUPERHUMAN_INBOX_ZERO_MODE = true;
+shSb.MK_CONFIG.PRESET = 'INBOX_ZERO';
 const decNews = shSb.MK_ENGINE.classify({ from: 'Aposto <news@aposto.com>', subject: 'Gündem Bülteni', snippet: 'Haftalık özet', headers: { 'list-unsubscribe': '<https://aposto.com/u>' } }, {});
-const decVip = shSb.MK_ENGINE.classify({ from: 'Steam <noreply@steampowered.com>', subject: 'Steam Guard code', snippet: 'Code: 991822', headers: {} }, {});
+const decOtp = shSb.MK_ENGINE.classify({ from: 'Steam <noreply@steampowered.com>', subject: 'Steam Guard code', snippet: 'Code: 991822', headers: {} }, {});
+const decRealVip = shSb.MK_ENGINE.classify({ from: 'Patron <patron@onemli.io>', subject: 'Toplantı', snippet: 'Acil bakalım', headers: {} }, {});
+const decPhish = shSb.MK_ENGINE.classify({ from: 'G\u0430r\u0430nti <alert@evil.xyz>', subject: 'Hesabınız bloke', snippet: 'Doğrulayın', headers: { 'authentication-results': 'dmarc=fail' } }, {});
+
 shSb.MK_GMAIL.applyDecisionApi('t_news_iz', decNews, shReg);
-shSb.MK_GMAIL.applyDecisionApi('t_vip_iz', decVip, shReg);
+shSb.MK_GMAIL.applyDecisionApi('t_otp_iz', decOtp, shReg);
+shSb.MK_GMAIL.applyDecisionApi('t_vip_iz', decRealVip, shReg);
+shSb.MK_GMAIL.applyDecisionApi('t_phish_iz', decPhish, shReg);
+
 const modNews = shModifies.find(m => m.tid === 't_news_iz');
+const modOtp = shModifies.find(m => m.tid === 't_otp_iz');
 const modVip = shModifies.find(m => m.tid === 't_vip_iz');
-assertCheck('Superhuman Inbox Zero: SPLIT_NEWS otomatik arşivlendi + Split/Bülten etiketi aldı',
-  modNews && modNews.removeLabelIds.includes('INBOX') && modNews.addLabelIds.includes(shReg.byName['Split/Bülten & Pazarlama']));
-assertCheck('Superhuman VIP Fast-Lane: SPLIT_VIP Gelen Kutusunda kaldı + STARRED + Split/VIP aldı',
+const modPhish = shModifies.find(m => m.tid === 't_phish_iz');
+
+assertCheck('Superhuman INBOX_ZERO Preset: SPLIT_NEWS otomatik arşivlendi + yalnızca Split/Bülten etiketi aldı',
+  modNews && modNews.removeLabelIds.includes('INBOX') && modNews.addLabelIds.includes(shReg.byName['Split/Bülten & Pazarlama']) && modNews.addLabelIds.length === 1);
+assertCheck('ROUND-6 FIX #2: OTP kodu Split/VIP alır ama YILDIZLANMAZ (STARRED yok!)',
+  modOtp && !modOtp.removeLabelIds.includes('INBOX') && !modOtp.addLabelIds.includes('STARRED') && modOtp.addLabelIds.includes(shReg.byName['Split/VIP']));
+assertCheck('ROUND-6 FIX #2: Gerçek VIP_PRIORITY hem Split/VIP alır hem STARRED olur',
   modVip && !modVip.removeLabelIds.includes('INBOX') && modVip.addLabelIds.includes('STARRED') && modVip.addLabelIds.includes(shReg.byName['Split/VIP']));
+assertCheck('ROUND-6 FIX #1: Sade modda Phishing ASLA Split/VIP veya STARRED olmaz, kırmızı Katman/Şüpheli & Phishing etiketini KORUR!',
+  modPhish && !modPhish.addLabelIds.includes('STARRED') && !modPhish.addLabelIds.includes(shReg.byName['Split/VIP']) &&
+  modPhish.addLabelIds.includes(shReg.byName['Katman/Şüpheli & Phishing']) && !modPhish.removeLabelIds.includes('INBOX'));
 
-shSb.MK_CONFIG.SUPERHUMAN_SPLITS_ONLY = true;
-shSb.MK_GMAIL.applyDecisionApi('t_splits_only', decVip, shReg);
-const modSplitsOnly = shModifies.find(m => m.tid === 't_splits_only');
-assertCheck('Superhuman Minimalist Mod (SPLITS_ONLY): Yalnızca Split/VIP eklendi (28 alt klasör eklenmedi)',
-  modSplitsOnly && modSplitsOnly.addLabelIds.includes(shReg.byName['Split/VIP']) && !modSplitsOnly.addLabelIds.includes(shReg.byName['Katman/Güvenlik & OTP']));
-shSb.MK_CONFIG.SUPERHUMAN_SPLITS_ONLY = false;
-
-// 3) Superhuman Remind-Me (Hatırlat-2Gün/5Gün) yaşam döngüsü + Oto-Takip Taslağı + Yanıtla İptal!
-// Not: superhumanModunuAc()->mailleriAyir() ilk taramada 3 hatırlatmayı zaten otomatik planlayıp arşivledi!
+// 3) Superhuman Remind-Me (Hatırlat-2Gün/5Gün) + ROUND-6 FIX #8 (Gelen maile konan hatırlatma iptal OLMAMALI!)
 const remBase = Date.now();
 const rEarly = shSb.MK_GMAIL.processRemindMeWorkflow(null, remBase + 12 * 3600 * 1000);
-const allArchivedBeforeWake = !shThreadState.th_rem_noreply.inInbox && !shThreadState.th_rem_hasdraft.inInbox && !shThreadState.th_rem_replied.inInbox;
+const allArchivedBeforeWake = !shThreadState.th_rem_noreply.inInbox && !shThreadState.th_rem_hasdraft.inInbox &&
+                              !shThreadState.th_rem_incoming.inInbox && !shThreadState.th_rem_replied.inInbox;
 const rDue2d = shSb.MK_GMAIL.processRemindMeWorkflow(null, remBase + 72 * 3600 * 1000);
 const rDue5d = shSb.MK_GMAIL.processRemindMeWorkflow(null, remBase + 150 * 3600 * 1000);
 
-assertCheck('Superhuman Remind-Me Planlama: 3 yazışma otomatik kaydedilip arşivlendi, +12 saatte erken tetiklenmedi',
+assertCheck('Superhuman Remind-Me Planlama: 4 yazışma otomatik kaydedilip arşivlendi, +12 saatte erken tetiklenmedi',
   allArchivedBeforeWake && rEarly.triggered === 0 && rEarly.cancelled === 0,
   `archivedBeforeWake=${allArchivedBeforeWake} early=${JSON.stringify(rEarly)}`);
-assertCheck('Superhuman Remind-Me (Yanıt Yok): Inbox/UNREAD uyandırıldı, Takip Gerekli eklendi, 1 hazır takip taslağı oluşturuldu (çift taslak yok!)',
-  rDue2d.triggered === 2 && rDue2d.draftsCreated === 1 &&
-  shThreadState.th_rem_noreply.inInbox === true && shThreadState.th_rem_noreply.unread === true &&
-  shThreadState.th_rem_noreply.labels.includes('Katman/Takip Gerekli') && !shThreadState.th_rem_noreply.labels.includes('Katman/Hatırlat-2Gün') &&
-  shDrafts.length === 1 && shDrafts[0].threadId === 'th_rem_noreply',
+assertCheck('ROUND-6 FIX #8: Hem giden yanıtsız hem gelen hatırlatmalı mail uyandırıldı (3/3 tetiklendi, 2 taslak — çift taslak yok!)',
+  rDue2d.triggered === 3 && rDue2d.draftsCreated === 2 &&
+  shThreadState.th_rem_noreply.inInbox === true && shThreadState.th_rem_incoming.inInbox === true &&
+  shThreadState.th_rem_incoming.labels.includes('Katman/Takip Gerekli') &&
+  shDrafts.length === 2,
   `due2d=${JSON.stringify(rDue2d)} drafts=${shDrafts.length}`);
 assertCheck('Superhuman Remind-Me (Karşı Taraf Yanıtlamış): Sessizce iptal edildi, uyandırılmadı, taslak açılmadı!',
   rDue5d.cancelled === 1 && rDue5d.triggered === 0 && !shThreadState.th_rem_replied.labels.includes('Katman/Hatırlat-5Gün') && !shThreadState.th_rem_replied.inInbox,
   `due5d=${JSON.stringify(rDue5d)} labels=${shThreadState.th_rem_replied.labels}`);
 
-// 4) Superhuman Yanıtla Erteleme & Hatırlatma Otomatik İptali (O(1) Memory Clear)
+// 4) ROUND-6 FIX #4: Geçici 429 API hatasında Snooze ve Remind-Me zamanlayıcısı SİLİNMEZ, sonraki tura korunur!
+const t429Mem = shSb.MK_MEMORY.openSession();
+t429Mem.scheduleSnooze('th_429_transient', remBase - 1000, 'SNOOZE_TOMORROW');
+t429Mem.scheduleReminder('th_429_transient', remBase - 1000, 'REMIND_2D', 1);
+t429Mem.flush();
+shSb.MK_GMAIL.processSnoozeWorkflow(t429Mem, remBase + 5000);
+shSb.MK_GMAIL.processRemindMeWorkflow(t429Mem, remBase + 5000);
+assertCheck('ROUND-6 FIX #4: 429 hız sınırında Snooze ve Remind-Me zamanlayıcıları SİLİNMEDİ, sonraki tura korundu!',
+  t429Mem.hasSnooze('th_429_transient') && t429Mem.hasReminder('th_429_transient'));
+
+// 5) Superhuman Yanıtla Erteleme & Hatırlatma Otomatik İptali (O(1) Memory Clear)
 const cancelMem = shSb.MK_MEMORY.openSession();
 cancelMem.scheduleSnooze('th_reply_cancel', remBase + 86400000, 'SNOOZE_TOMORROW');
 cancelMem.scheduleReminder('th_reply_cancel', remBase + 172800000, 'REMIND_2D', 1);
 cancelMem.flush();
-shSb.MK_GMAIL.applyDecisionApi('th_reply_cancel', decVip, shReg, cancelMem);
+shSb.MK_GMAIL.applyDecisionApi('th_reply_cancel', decRealVip, shReg, cancelMem);
 assertCheck('Superhuman Akıllı Yanıt İptali: Gelen yanıtta aktif Snooze & Remind-Me hafızadan anında silindi',
   !cancelMem.hasSnooze('th_reply_cancel') && !cancelMem.hasReminder('th_reply_cancel'));
 
-// 5) Superhuman Sweep (inboxZeroTemizle) & Abonelik Radarı (abonelikRaporu)
-const sweepRes = shSb.inboxZeroTemizle();
+// 6) Superhuman Sweep (supur()) & Abonelik Radarı (abonelikRaporu)
+const sweepRes = shSb.supur();
 const radarRes = shSb.abonelikRaporu();
-assertCheck('Superhuman Sweep (inboxZeroTemizle): 6 kural tarandı ve 6 eski gürültülü yazışma arşive süpürüldü',
+assertCheck('Superhuman Sweep (supur()): 6 kural tarandı ve 6 eski gürültülü yazışma arşive süpürüldü',
   sweepRes.swept === 6 && shSweptCount === 6);
 assertCheck('Superhuman Abonelik Radarı (abonelikRaporu): Frekansa göre sıralı (Substack x2 RFC8058 1-Click üstte) + HTML rapor yollandı',
   radarRes.length === 2 && radarRes[0].email === 'news@substack.com' && radarRes[0].count === 2 && radarRes[0].oneClick === true &&

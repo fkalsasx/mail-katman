@@ -299,7 +299,7 @@ var MK_TAXONOMY = {
 
   CATEGORY_TO_SPLIT: {
     VIP_PRIORITY:      'SPLIT_VIP',
-    PHISHING_SUSPECT:  'SPLIT_VIP',
+    PHISHING_SUSPECT:  null, // ROUND-6 FIX: Phishing ASLA Split/VIP içine girmez! Her zaman kırmızı Şüpheli & Phishing etiketi alır!
     SECURITY_OTP:      'SPLIT_VIP',
     PERSONAL:          'SPLIT_PEOPLE',
     JOBS_CAREER:       'SPLIT_PEOPLE',
@@ -403,6 +403,9 @@ var MK_TAXONOMY = {
     'HAS_ATTACHMENT'
   ],
 
+  // Sade Superhuman modunda oluşturulan 5 temel pratik iş akışı (+ kırmızı Şüpheli & Phishing + 7 Split = 15 temiz etiket!)
+  SIMPLE_WORKFLOW_IDS: ['BLACKHOLE', 'FOLLOWUP_DUE', 'REMIND_2D', 'SNOOZE_EVENING', 'SNOOZE_TOMORROW'],
+
   SNOOZE_IDS: ['SNOOZE_EVENING', 'SNOOZE_TOMORROW', 'SNOOZE_WEEKEND', 'SNOOZE_NEXT_WEEK'],
   REMIND_IDS: ['REMIND_2D', 'REMIND_5D'],
 
@@ -437,16 +440,18 @@ var MK_TAXONOMY = {
   },
 
   getSplitForCategory: function (categoryId) {
+    if (categoryId === 'PHISHING_SUSPECT') return null;
     return this.CATEGORY_TO_SPLIT[categoryId] || 'SPLIT_NOTIFICATIONS';
   },
 
   getSplitDisplayLabel: function (splitId) {
+    if (!splitId) return MK_CONFIG.LANGUAGE === 'en' ? 'Phishing Alert' : 'Şüpheli Uyarı';
     var sp = this.SPLITS[splitId] || this.SPLITS.SPLIT_NOTIFICATIONS;
     return MK_CONFIG.LANGUAGE === 'en' ? (sp.labelEn || sp.label) : sp.label;
   },
 
   getSplitLabelName: function (splitId) {
-    var sp = this.SPLITS[splitId];
+    var sp = splitId ? this.SPLITS[splitId] : null;
     if (!sp) return '';
     var prefix = this.getSplitPrefix();
     var name = MK_CONFIG.LANGUAGE === 'en' ? sp.labelEn : sp.label;
@@ -483,8 +488,26 @@ var MK_TAXONOMY = {
     return null;
   },
 
+  getActiveCategoryIds: function () {
+    if (MK_CONFIG.isSplitsOnlyMode && MK_CONFIG.isSplitsOnlyMode()) {
+      return ['PHISHING_SUSPECT']; // Sade modda yalnızca kritik kırmızı Phishing etiketi açılır!
+    }
+    return this.IDS;
+  },
+
+  getActiveWorkflowIds: function () {
+    if (MK_CONFIG.isSplitsOnlyMode && MK_CONFIG.isSplitsOnlyMode()) {
+      var list = this.SIMPLE_WORKFLOW_IDS.slice();
+      if (MK_CONFIG.SCREENER_ENABLED && list.indexOf('SCREENER') === -1) list.push('SCREENER');
+      if (MK_CONFIG.FOLLOW_UP_ENABLED && list.indexOf('AWAITING_REPLY') === -1) list.push('AWAITING_REPLY');
+      if (MK_CONFIG.TAG_IMPORTANT_ATTACHMENTS && list.indexOf('HAS_ATTACHMENT') === -1) list.push('HAS_ATTACHMENT');
+      return list;
+    }
+    return this.WORKFLOW_IDS;
+  },
+
   getTotalColoredLabelCount: function () {
-    var count = 1 + this.IDS.length + this.WORKFLOW_IDS.length;
+    var count = 1 + this.getActiveCategoryIds().length + this.getActiveWorkflowIds().length;
     if (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX) count += 1 + this.SPLIT_IDS.length;
     return count;
   }

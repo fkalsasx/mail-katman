@@ -1040,7 +1040,7 @@ var MK_ENGINE = (function () {
    */
   function computeSuperhumanMeta(catId, state, ctx, addr) {
     var split = MK_TAXONOMY.getSplitForCategory(catId);
-    var splitLabel = MK_CONFIG.SUPERHUMAN_SPLIT_INBOX ? MK_TAXONOMY.getSplitLabelName(split) : null;
+    var splitLabel = (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX && split) ? MK_TAXONOMY.getSplitLabelName(split) : null;
     var mem = ctx && ctx.memory;
     var prof = (mem && addr && addr.email) ? mem.getSenderProfile(addr.email, addr.baseEmail) : null;
 
