@@ -33,6 +33,23 @@ var MK_AC = (function () {
     '\u00d9': 'u', '\u00f9': 'u', '\u00da': 'u', '\u00fa': 'u',
     '\u00d1': 'n', '\u00f1': 'n',
     '\u00df': 's',
+    // Kiril & Yunan homoglif (phishing taklit) harf katlaması ("Gаrаnti", "PаyPаl")
+    '\u0410': 'a', '\u0430': 'a', // А, а
+    '\u0415': 'e', '\u0435': 'e', // Е, е
+    '\u041e': 'o', '\u043e': 'o', // О, о
+    '\u0420': 'p', '\u0440': 'p', // Р, р
+    '\u0421': 'c', '\u0441': 'c', // С, с
+    '\u0425': 'x', '\u0445': 'x', // Х, х
+    '\u0423': 'y', '\u0443': 'y', // У, у
+    '\u0406': 'i', '\u0456': 'i', // І, і
+    '\u0405': 's', '\u0455': 's', // Ѕ, ѕ
+    '\u041a': 'k', '\u043a': 'k', // К, к
+    '\u041c': 'm', '\u043c': 'm', // М, м
+    '\u041d': 'h', '\u043d': 'h', // Н, н
+    '\u0422': 't', '\u0442': 't', // Т, т
+    '\u0391': 'a', '\u03b1': 'a', // Α, α
+    '\u039f': 'o', '\u03bf': 'o', // Ο, ο
+    '\u0395': 'e', '\u03b5': 'e', // Ε, ε
     '\u2018': "'", '\u2019': "'", '\u02bc': "'", // Akıllı kesme işaretleri
     '\u201c': '"', '\u201d': '"',
     '\u2013': '-', '\u2014': '-', '\u2212': '-', // Tire çeşitleri
@@ -300,10 +317,43 @@ var MK_AC = (function () {
     return { scan: scan, nodeCount: nodes.length };
   }
 
+  /**
+   * Aynı metinde Latin + Kiril/Yunan harfleri kasıtlı karıştırılmışsa (homoglif phishing!) tespit eder.
+   */
+  function hasMixedScriptHomoglyph(str) {
+    if (!str) return false;
+    var hasLatin = false;
+    var hasConfusable = false;
+    for (var i = 0; i < str.length; i++) {
+      var code = str.charCodeAt(i);
+      if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
+        hasLatin = true;
+      } else if ((code >= 0x0400 && code <= 0x04FF) || (code >= 0x0370 && code <= 0x03FF)) {
+        hasConfusable = true;
+      }
+      if (hasLatin && hasConfusable) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Sadece HTML gövdeli maillerde etiketleri ve style/script bloklarını temizleyip düz metin çıkarır.
+   */
+  function stripHtmlTags(html) {
+    if (!html) return '';
+    return String(html)
+      .replace(/<(?:script|style)[^>]*>[\s\S]*?<\/(?:script|style)>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   return {
     decodeRfc2047: decodeRfc2047,
     decodeHtmlEntities: decodeHtmlEntities,
     normalizeText: normalizeText,
+    hasMixedScriptHomoglyph: hasMixedScriptHomoglyph,
+    stripHtmlTags: stripHtmlTags,
     createAutomaton: createAutomaton
   };
 })();

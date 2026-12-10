@@ -49,6 +49,13 @@ var MK_ENGINE = (function () {
       scores: scores,
       reasons: [],
       matchedPatterns: Object.create(null),
+      extracted: {
+        otp: null,
+        pnr: null,
+        tracking: null,
+        amount: null,
+        hasImportantAttachment: false
+      },
       flags: {
         isBulk: false,
         isAutomated: false,
@@ -257,7 +264,8 @@ var MK_ENGINE = (function () {
         listContains(MK_CONFIG.IGNORE_DOMAINS, addr.rootDomain)) {
       return {
         ignored: true, category: null, label: null, secondaryCategory: null, secondaryLabel: null,
-        workflowLabel: null, score: 0, margin: 0, stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
+        workflowLabel: null, score: 0, margin: 0, confidence: 100, urgency: 'LOW', extracted: state.extracted,
+        stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl, actionOverride: null,
         reasons: ['L0:Yoksayma-Listesi (' + addr.email + ')'],
         scores: state.scores, durationMs: nowMs() - t0, _state: state, _addr: addr, _ctx: ctx
@@ -271,7 +279,8 @@ var MK_ENGINE = (function () {
         label: MK_TAXONOMY.getWorkflowLabelName('BLACKHOLE'),
         secondaryCategory: null, secondaryLabel: null,
         workflowLabel: 'BLACKHOLE',
-        score: 999, margin: 999, stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
+        score: 999, margin: 999, confidence: 100, urgency: 'LOW', extracted: state.extracted,
+        stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl,
         actionOverride: { archive: true, markRead: true, star: false },
         reasons: ['L0:Kara-Delik-Susturuldu (' + addr.email + ')'],
@@ -285,7 +294,8 @@ var MK_ENGINE = (function () {
         ignored: false, category: customHit.category,
         label: MK_TAXONOMY.getFullLabelName(customHit.category),
         secondaryCategory: null, secondaryLabel: null, workflowLabel: null,
-        score: 999, margin: 999, stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
+        score: 999, margin: 999, confidence: 100, urgency: computeUrgency(customHit.category), extracted: state.extracted,
+        stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl,
         actionOverride: { archive: customHit.archive, markRead: customHit.markRead, star: customHit.star },
         reasons: ['L0:Ozel-Kural (' + (customHit.name || customHit.category) + ')'],
@@ -302,7 +312,8 @@ var MK_ENGINE = (function () {
         ignored: false, category: pinnedCat,
         label: MK_TAXONOMY.getFullLabelName(pinnedCat),
         secondaryCategory: null, secondaryLabel: null, workflowLabel: null,
-        score: 999, margin: 999, stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
+        score: 999, margin: 999, confidence: 100, urgency: computeUrgency(pinnedCat), extracted: state.extracted,
+        stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl, actionOverride: null,
         reasons: ['L0:Sabitlenmis-Kural (' + addr.email + ' -> ' + pinnedCat + ')'],
         scores: state.scores, durationMs: nowMs() - t0, _state: state, _addr: addr, _ctx: ctx
@@ -359,10 +370,15 @@ var MK_ENGINE = (function () {
         }
       }
 
-      // 1b. Punycode IDN Homograph saldırısı (xn--...)
+      // 1b. Punycode IDN Homograph saldırısı (xn--...) + Kiril/Yunan karışık alfabe taklidi!
       if (addr.domain && addr.domain.indexOf('xn--') !== -1) {
         state.flags.hasPhishingSignal = true;
         addScore(state, 'PHISHING_SUSPECT', 62, 'L1:Punycode-Homograph(' + addr.rootDomain + ')');
+      }
+      if (MK_AC.hasMixedScriptHomoglyph(addr.displayName) || MK_AC.hasMixedScriptHomoglyph(email.subject || '')) {
+        state.flags.hasPhishingSignal = true;
+        addScore(state, 'PHISHING_SUSPECT', 78, 'L1:Kiril-Yunan-Homoglif-Saldirisi');
+        addScore(state, 'PERSONAL', -80, 'L1:Homoglif-Kisisel-Cezasi');
       }
 
       // 1c. Domain Marka Taklidi / Typosquat Kalkanı (BLINDSPOT #7 FIX: garanti-bbva-destek.com!)
@@ -637,8 +653,15 @@ var MK_ENGINE = (function () {
       addScore(state, 'PERSONAL', -65, 'L4:Soguk-Satis-Kisisel-Engeli');
     }
 
+    // %100 Erken Çıkış Kişisel Metin Sinyali: Gövde indirmeden temiz kısa insan snippet'ini tanı!
+    if (!state.flags.isBulk && !state.flags.isAutomated && !state.flags.isKnownBrand &&
+        !state.flags.hasPhishingSignal && state.scores.COLD_OUTREACH < 30 &&
+        state.scores.PERSONAL >= 18 && normSnippet.length >= 6 && normSnippet.length <= 360) {
+      addScore(state, 'PERSONAL', 24, 'L4:Temiz-Insan-Ozeti');
+    }
+
     // =========================================================================
-    // KATMAN 6 (İLK KARAR) + ERKEN ÇIKIŞ & HEY.COM SCREENER DEĞERLENDİRMESİ
+    // KATMAN 6 (İLK KARAR) + %100 ERKEN ÇIKIŞ, ACİLİYET & GÜVEN SKORU
     // =========================================================================
     var decision = resolveDecision(state, ctx, addr);
     var needsBody = shouldInspectBody(state, decision);
@@ -654,6 +677,9 @@ var MK_ENGINE = (function () {
       workflowLabel: decision.workflowLabel || null,
       score: decision.score,
       margin: decision.margin,
+      confidence: computeConfidence(decision),
+      urgency: computeUrgency(decision.category),
+      extracted: state.extracted,
       stoppedAtLayer: 4,
       earlyExit: !needsBody,
       needsBodyInspection: needsBody,
@@ -709,32 +735,39 @@ var MK_ENGINE = (function () {
       }
 
       if (ar.calendarExts[ext] || mime.indexOf('text/calendar') !== -1) {
+        state.extracted.hasImportantAttachment = true;
         addScore(state, 'WORK_MEETINGS', 70, 'L3:Takvim-Eki(.ics)');
         state.flags.hasIntentKeyword.WORK_MEETINGS = true;
         continue;
       }
 
       if (ar.passExts[ext] || mime.indexOf('pkpass') !== -1) {
+        state.extracted.hasImportantAttachment = true;
         addScore(state, 'TRAVEL_FLIGHTS', 62, 'L3:Wallet-Bilet-Eki(.pkpass)');
         state.flags.hasIntentKeyword.TRAVEL_FLIGHTS = true;
         continue;
       }
 
       if ((ext === '.pdf' || ext === '.xml') && ar.invoiceFilenameRx.test(normName)) {
+        state.extracted.hasImportantAttachment = true;
         addScore(state, 'INVOICES_RECEIPTS', 58, 'L3:Fatura-Eki(' + rawName.substring(0, 28) + ')');
         state.flags.hasIntentKeyword.INVOICES_RECEIPTS = true;
         continue;
       }
 
       if (ext === '.pdf' && ar.ticketFilenameRx.test(normName)) {
+        state.extracted.hasImportantAttachment = true;
         addScore(state, 'TRAVEL_FLIGHTS', 54, 'L3:Bilet-Eki(' + rawName.substring(0, 28) + ')');
         state.flags.hasIntentKeyword.TRAVEL_FLIGHTS = true;
         continue;
       }
 
-      if (ar.officeExts[ext] && !state.flags.isBulk && !state.flags.isAutomated) {
-        addScore(state, 'WORK_MEETINGS', 24, 'L3:Ofis-Dokumani(' + ext + ')');
-        addScore(state, 'PERSONAL', 16, 'L3:Dokuman-Eki');
+      if (ext === '.pdf' || ar.officeExts[ext]) {
+        state.extracted.hasImportantAttachment = true;
+        if (ar.officeExts[ext] && !state.flags.isBulk && !state.flags.isAutomated) {
+          addScore(state, 'WORK_MEETINGS', 24, 'L3:Ofis-Dokumani(' + ext + ')');
+          addScore(state, 'PERSONAL', 16, 'L3:Dokuman-Eki');
+        }
       }
     }
   }
@@ -752,11 +785,14 @@ var MK_ENGINE = (function () {
     var addr = initialResult._addr;
     var ctx = initialResult._ctx || {};
 
-    // BLINDSPOT #2 FIX: Alıntılanan eski yanıt zincirini kes, sadece GÜNCEL mesajı incele!
+    // BLINDSPOT #2 + ROUND-5 FIX: Alıntıyı temizle; plainBody boşsa HTML'den metin çıkar!
     var rawPlain = String(plainBody || '');
+    var html = String(htmlBody || '');
+    if (!rawPlain.trim() && html) {
+      rawPlain = MK_AC.stripHtmlTags(html.length > 16000 ? html.substring(0, 16000) : html);
+    }
     var cleanPlain = state.flags.isReplyThread ? stripQuotedText(rawPlain) : rawPlain;
     if (!cleanPlain && rawPlain) cleanPlain = rawPlain.substring(0, 400);
-    var html = String(htmlBody || '');
 
     var plainHead = cleanPlain.length > 4096 ? cleanPlain.substring(0, 4096) : cleanPlain;
     var plainTail = cleanPlain.length > 1500 ? cleanPlain.substring(cleanPlain.length - 1500) : cleanPlain;
@@ -839,6 +875,9 @@ var MK_ENGINE = (function () {
       workflowLabel: finalDecision.workflowLabel || null,
       score: finalDecision.score,
       margin: finalDecision.margin,
+      confidence: computeConfidence(finalDecision),
+      urgency: computeUrgency(finalDecision.category),
+      extracted: state.extracted,
       stoppedAtLayer: 5,
       earlyExit: false,
       needsBodyInspection: false,
@@ -881,10 +920,14 @@ var MK_ENGINE = (function () {
   function applyMicroRegexes(state, normText, layerTag, addr, normSubject) {
     var rx = MK_PATTERNS.MICRO_REGEXES;
 
-    if (!state.matchedPatterns['RX_OTP'] && rx.otpCode.test(normText)) {
-      state.matchedPatterns['RX_OTP'] = true;
-      addScore(state, 'SECURITY_OTP', 70, layerTag + ':OTP-Kod-Kalibi');
-      state.flags.hasIntentKeyword.SECURITY_OTP = true;
+    if (!state.matchedPatterns['RX_OTP']) {
+      var otpM = rx.otpCode.exec(normText);
+      if (otpM) {
+        state.matchedPatterns['RX_OTP'] = true;
+        state.extracted.otp = otpM[1] || otpM[2] || null;
+        addScore(state, 'SECURITY_OTP', 70, layerTag + ':OTP-Kod-Kalibi');
+        state.flags.hasIntentKeyword.SECURITY_OTP = true;
+      }
     }
 
     if (!state.matchedPatterns['RX_DISC'] && rx.discountPercent.test(normText)) {
@@ -899,16 +942,26 @@ var MK_ENGINE = (function () {
       state.flags.hasIntentKeyword.FINANCE_BANK = true;
     }
 
-    if (!state.matchedPatterns['RX_PNR'] && rx.pnrCode.test(normText)) {
-      state.matchedPatterns['RX_PNR'] = true;
-      addScore(state, 'TRAVEL_FLIGHTS', 66, layerTag + ':PNR-Kalibi');
-      state.flags.hasIntentKeyword.TRAVEL_FLIGHTS = true;
+    if (!state.matchedPatterns['RX_PNR']) {
+      var pnrM = rx.pnrCode.exec(normText);
+      if (pnrM) {
+        state.matchedPatterns['RX_PNR'] = true;
+        var pnrParts = pnrM[0].split(/[:#\-\s]+/);
+        state.extracted.pnr = pnrParts[pnrParts.length - 1].toUpperCase();
+        addScore(state, 'TRAVEL_FLIGHTS', 66, layerTag + ':PNR-Kalibi');
+        state.flags.hasIntentKeyword.TRAVEL_FLIGHTS = true;
+      }
     }
 
-    if (!state.matchedPatterns['RX_TRACK'] && rx.trackingCode.test(normText)) {
-      state.matchedPatterns['RX_TRACK'] = true;
-      addScore(state, 'CARGO_TRACKING', 66, layerTag + ':Kargo-Takip-Kalibi');
-      state.flags.hasIntentKeyword.CARGO_TRACKING = true;
+    if (!state.matchedPatterns['RX_TRACK']) {
+      var trkM = rx.trackingCode.exec(normText);
+      if (trkM) {
+        state.matchedPatterns['RX_TRACK'] = true;
+        var trkParts = trkM[0].split(/[:#\-\s]+/);
+        state.extracted.tracking = trkParts[trkParts.length - 1].toUpperCase();
+        addScore(state, 'CARGO_TRACKING', 66, layerTag + ':Kargo-Takip-Kalibi');
+        state.flags.hasIntentKeyword.CARGO_TRACKING = true;
+      }
     }
 
     if (!state.matchedPatterns['RX_TICKET'] && rx.ticketNumber.test(normText)) {
@@ -917,21 +970,24 @@ var MK_ENGINE = (function () {
       state.flags.hasIntentKeyword.SUPPORT_TICKETS = true;
     }
 
-    // Bağımsız bülten sayı kalıbı (#14, Sayı 42) — sadece bülten ipucu varsa
     if (normSubject && !state.matchedPatterns['RX_ISSUE'] && state.scores.NEWS_NEWSLETTER >= 24 && rx.issueNumber.test(normSubject)) {
       state.matchedPatterns['RX_ISSUE'] = true;
       addScore(state, 'NEWS_NEWSLETTER', 28, layerTag + ':Bulten-Sayi-No');
       state.flags.hasIntentKeyword.NEWS_NEWSLETTER = true;
     }
 
-    if (!state.matchedPatterns['RX_CURR'] && rx.currencyAmount.test(normText)) {
-      if (state.scores.PROMOTIONS < 40) {
-        if (state.scores.INVOICES_RECEIPTS > 0) {
-          state.matchedPatterns['RX_CURR'] = true;
-          addScore(state, 'INVOICES_RECEIPTS', 18, layerTag + ':Para-Tutari');
-        } else if (state.scores.FINANCE_BANK > 0) {
-          state.matchedPatterns['RX_CURR'] = true;
-          addScore(state, 'FINANCE_BANK', 18, layerTag + ':Para-Tutari');
+    if (!state.matchedPatterns['RX_CURR']) {
+      var currM = rx.currencyAmount.exec(normText);
+      if (currM) {
+        state.extracted.amount = currM[0].trim().toUpperCase();
+        if (state.scores.PROMOTIONS < 40) {
+          if (state.scores.INVOICES_RECEIPTS > 0) {
+            state.matchedPatterns['RX_CURR'] = true;
+            addScore(state, 'INVOICES_RECEIPTS', 18, layerTag + ':Para-Tutari');
+          } else if (state.scores.FINANCE_BANK > 0) {
+            state.matchedPatterns['RX_CURR'] = true;
+            addScore(state, 'FINANCE_BANK', 18, layerTag + ':Para-Tutari');
+          }
         }
       }
     }
@@ -942,7 +998,25 @@ var MK_ENGINE = (function () {
     }
   }
 
+  function computeConfidence(decision) {
+    if (!decision || decision.score <= 0) return 50;
+    if (decision.score >= 900) return 100;
+    var base = Math.min(99, Math.round(45 + Math.min(decision.score, 120) * 0.35 + Math.min(Math.max(decision.margin, 0), 60) * 0.25));
+    return Math.max(50, Math.min(99, base));
+  }
+
+  function computeUrgency(catId) {
+    if (catId === 'PHISHING_SUSPECT' || catId === 'SECURITY_OTP' || catId === 'VIP_PRIORITY') return 'CRITICAL';
+    if (catId === 'GOVERNMENT' || catId === 'HEALTH_MEDICAL' || catId === 'FINANCE_BANK' ||
+        catId === 'INVOICES_RECEIPTS' || catId === 'TRAVEL_FLIGHTS' || catId === 'CARGO_TRACKING') return 'HIGH';
+    if (catId === 'PERSONAL' || catId === 'WORK_MEETINGS' || catId === 'JOBS_CAREER' ||
+        catId === 'DEV_TECH' || catId === 'SUPPORT_TICKETS' || catId === 'FOOD_DELIVERY') return 'NORMAL';
+    return 'LOW';
+  }
+
   function shouldInspectBody(state, decision) {
+    // %100 ERKEN ÇIKIŞ MODU: Gövde indirmeyi tamamen kapatıp tüm kararları metadata + snippet + hafızayla bitir!
+    if (MK_CONFIG.STRICT_EARLY_EXIT) return false;
     if (decision.category === 'VIP_PRIORITY' && !state.flags.hasPhishingSignal) return false;
     if (decision.category === 'PHISHING_SUSPECT' && decision.score >= 70) return false;
     if (decision.category === 'SECURITY_OTP' && decision.score >= 65) return false;

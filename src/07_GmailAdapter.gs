@@ -35,7 +35,7 @@ var MK_GMAIL = (function () {
   var PROP_CONTACTS_TS = 'MK_CONTACTS_UPDATED_AT';
   var PROP_STATS = 'MK_STATS_JSON';
   var PROP_DAILY_STATS = 'MK_DAILY_STATS_JSON';
-  var CACHE_LABELS_KEY = 'MK_LABEL_MAP_V3';
+  var CACHE_LABELS_KEY = 'MK_LABEL_MAP_V4';
 
   var cachedSelfEmail = null;
 
@@ -74,14 +74,15 @@ var MK_GMAIL = (function () {
   }
 
   /**
-   * Tüm 28 kategori + 3 iş akışı etiketini (Kara Delik, İlk Kez Yazan, Yanıt Bekleyen) oluşturur ve önbellekler.
+   * Tüm 28 kategori + 6 iş akışı etiketini + renkli üst klasörü oluşturur,
+   * syncColors=true iken mevcut renksiz/eski renkli etiketleri Gmail API patch() ile anında renklendirir!
    */
-  function ensureAllLabels(forceRefresh) {
-    var result = { byName: Object.create(null), byId: Object.create(null), ourLabelIds: Object.create(null) };
+  function ensureAllLabels(forceRefresh, syncColors) {
+    var result = { byName: Object.create(null), byId: Object.create(null), ourLabelIds: Object.create(null), patchedColors: 0 };
 
     if (hasAdvancedApi()) {
       var cache = getCache();
-      if (!forceRefresh && cache) {
+      if (!forceRefresh && !syncColors && cache) {
         try {
           var cachedJson = cache.get(CACHE_LABELS_KEY);
           if (cachedJson) {
@@ -93,25 +94,14 @@ var MK_GMAIL = (function () {
 
       var existingResp = Gmail.Users.Labels.list('me');
       var existing = (existingResp && existingResp.labels) ? existingResp.labels : [];
+      var existingColorByName = Object.create(null);
       for (var i = 0; i < existing.length; i++) {
         result.byName[existing[i].name] = existing[i].id;
         result.byId[existing[i].id] = existing[i].name;
+        if (existing[i].color) existingColorByName[existing[i].name] = existing[i].color;
       }
 
-      var activePrefix = MK_TAXONOMY.getActivePrefix();
-      if (activePrefix && !result.byName[activePrefix]) {
-        try {
-          var parentLbl = Gmail.Users.Labels.create({
-            name: activePrefix,
-            labelListVisibility: 'labelShow',
-            messageListVisibility: 'show'
-          }, 'me');
-          result.byName[activePrefix] = parentLbl.id;
-          result.byId[parentLbl.id] = activePrefix;
-        } catch (e) {}
-      }
-
-      function createApiLabelIfMissing(fullName, colorObj, markAsOursId) {
+      function createOrColorApiLabel(fullName, colorObj, markAsOursId) {
         if (!result.byName[fullName]) {
           var payload = {
             name: fullName,
@@ -129,24 +119,37 @@ var MK_GMAIL = (function () {
             result.byName[fullName] = fb.id;
             result.byId[fb.id] = fullName;
           }
+        } else if (syncColors && colorObj && Gmail.Users.Labels.patch) {
+          var cur = existingColorByName[fullName];
+          var needsPatch = !cur || cur.backgroundColor !== colorObj.backgroundColor || cur.textColor !== colorObj.textColor;
+          if (needsPatch) {
+            try {
+              Gmail.Users.Labels.patch({ color: colorObj }, 'me', result.byName[fullName]);
+              result.patchedColors++;
+            } catch (errPatch) {}
+          }
         }
         if (markAsOursId && result.byName[fullName]) {
           result.ourLabelIds[result.byName[fullName]] = markAsOursId;
         }
       }
 
+      var activePrefix = MK_TAXONOMY.getActivePrefix();
+      if (activePrefix) {
+        createOrColorApiLabel(activePrefix, MK_TAXONOMY.PARENT_COLOR, null);
+      }
+
       for (var j = 0; j < MK_TAXONOMY.IDS.length; j++) {
         var catId = MK_TAXONOMY.IDS[j];
         var cat = MK_TAXONOMY.CATEGORIES[catId];
-        createApiLabelIfMissing(MK_TAXONOMY.getFullLabelName(catId), cat.color, catId);
+        createOrColorApiLabel(MK_TAXONOMY.getFullLabelName(catId), cat.color, catId);
       }
 
       for (var w = 0; w < MK_TAXONOMY.WORKFLOW_IDS.length; w++) {
         var wfId = MK_TAXONOMY.WORKFLOW_IDS[w];
         var wf = MK_TAXONOMY.WORKFLOW_LABELS[wfId];
-        // BLACKHOLE ve SCREENER bizim etiketlerimiz sayılır; AWAITING_REPLY ayrı bir takip etiketidir
         var markId = (wfId === 'BLACKHOLE' || wfId === 'SCREENER') ? wfId : null;
-        createApiLabelIfMissing(MK_TAXONOMY.getWorkflowLabelName(wfId), wf.color, markId);
+        createOrColorApiLabel(MK_TAXONOMY.getWorkflowLabelName(wfId), wf.color, markId);
       }
 
       if (cache) {
@@ -433,6 +436,12 @@ var MK_GMAIL = (function () {
       addLabelIds.push(labelRegistry.byName[decision.secondaryLabel]);
     }
 
+    // Paper Trail: Önemli ek dosyası (.pdf/.docx/.xlsx/.ics/.pkpass) varsa "Ek Dosyalı" çapraz etiketi ekle
+    if (MK_CONFIG.TAG_IMPORTANT_ATTACHMENTS && decision.extracted && decision.extracted.hasImportantAttachment) {
+      var attName = MK_TAXONOMY.getWorkflowLabelName('HAS_ATTACHMENT');
+      if (attName && labelRegistry.byName[attName]) addLabelIds.push(labelRegistry.byName[attName]);
+    }
+
     var baseAct = MK_CONFIG.CATEGORY_ACTIONS[decision.category] || {};
     var ov = decision.actionOverride || {};
     var doArchive = ov.archive !== undefined ? ov.archive : baseAct.archive;
@@ -691,6 +700,79 @@ var MK_GMAIL = (function () {
     return { tagged: tagged, cleared: cleared };
   }
 
+  /**
+   * Auto-Snooze (SaneTomorrow & SaneNextWeek):
+   * 1) "Ertele-Yarın" veya "Ertele-Haftaya" etiketli gelen kutusu yazışmalarını önce hafızaya yazar
+   *    (Write-Ahead Persistence!), ardından gelen kutusundan arşivler.
+   * 2) Vakti gelen ertelenmiş yazışmaları OKUNMAMIŞ olarak gelen kutusuna geri getirir ve etiketi siler!
+   */
+  function processSnoozeWorkflow(memorySession, nowMsOverride) {
+    if (!MK_CONFIG.SNOOZE_ENABLED) return { snoozed: 0, woken: 0 };
+    var mem = memorySession || MK_MEMORY.openSession();
+    var nowMs = nowMsOverride || Date.now();
+    var wakeHour = MK_CONFIG.SNOOZE_WAKE_HOUR !== undefined ? MK_CONFIG.SNOOZE_WAKE_HOUR : 8;
+    var snoozed = 0;
+    var woken = 0;
+
+    var specs = [
+      { wfId: 'SNOOZE_TOMORROW', days: 1 },
+      { wfId: 'SNOOZE_NEXT_WEEK', days: 7 }
+    ];
+
+    try {
+      // A) Yeni ertelenenleri kaydet (önce hafıza flush, sonra arşiv!)
+      var toArchive = [];
+      for (var s = 0; s < specs.length; s++) {
+        var lblName = MK_TAXONOMY.getWorkflowLabelName(specs[s].wfId);
+        var threads = GmailApp.search('in:inbox label:"' + lblName + '"', 0, 30);
+        for (var i = 0; i < threads.length; i++) {
+          var wakeDate = new Date(nowMs + specs[s].days * 86400000);
+          wakeDate.setHours(wakeHour, 0, 0, 0);
+          mem.scheduleSnooze(threads[i].getId(), wakeDate.getTime(), specs[s].wfId);
+          toArchive.push(threads[i]);
+          snoozed++;
+        }
+      }
+      if (snoozed > 0) {
+        mem.flush(); // Write-Ahead: çökme olsa bile uyanma zamanı kaydedildi!
+        for (var a = 0; a < toArchive.length; a++) {
+          if (!MK_CONFIG.DRY_RUN) toArchive[a].moveToArchive();
+        }
+      }
+
+      // B) Vakti gelenleri uyandır ve gelen kutusuna okunmamış olarak geri koy!
+      var due = mem.getDueSnoozes(nowMs);
+      for (var d = 0; d < due.length; d++) {
+        try {
+          var th = GmailApp.getThreadById(due[d].threadId);
+          if (th && !MK_CONFIG.DRY_RUN) {
+            var wfName = MK_TAXONOMY.getWorkflowLabelName(due[d].wfType);
+            var wfLbl = wfName ? GmailApp.getUserLabelByName(wfName) : null;
+            if (wfLbl) th.removeLabel(wfLbl);
+            th.moveToInbox();
+            th.markUnread();
+          }
+          mem.clearSnooze(due[d].threadId);
+          woken++;
+        } catch (errWake) {
+          mem.clearSnooze(due[d].threadId);
+        }
+      }
+      if (woken > 0) mem.flush();
+    } catch (e) {
+      Logger.log('MailKatman Erteleme (Snooze) Hatası: ' + e.message);
+    }
+    return { snoozed: snoozed, woken: woken };
+  }
+
+  /**
+   * Gmail API geçici kota / hız sınırı (429 / 5xx) hatası mı kontrol eder (ROUND-5 FIX!).
+   */
+  function isTransientApiError(err) {
+    var msg = String((err && err.message) || err || '').toLowerCase();
+    return /(?:429|500|502|503|504|rate|limit|quota|timed out|unavailable|backend error|try again)/.test(msg);
+  }
+
   // ===========================================================================
   // GOOGLE DRIVE SINIRSIZ HAFIZA YEDEKLEME & GERİ YÜKLEME
   // ===========================================================================
@@ -840,6 +922,8 @@ var MK_GMAIL = (function () {
     refreshRepliedContacts: refreshRepliedContacts,
     ensureContactsFresh: ensureContactsFresh,
     processBlackholeLabel: processBlackholeLabel,
+    processSnoozeWorkflow: processSnoozeWorkflow,
+    isTransientApiError: isTransientApiError,
     learnFromUserCorrections: learnFromUserCorrections,
     syncAwaitingReplies: syncAwaitingReplies,
     backupMemoryToDrive: backupMemoryToDrive,

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MailKatman — Zero-AI 8-Layer Email Classifier Playground</title>
+  <title>MailKatman v4.0 — Zero-AI 9-Layer Email Classifier Playground</title>
   <style>
     :root {
       --bg: #090d16;
@@ -133,8 +133,8 @@
   <div class="wrap">
     <header>
       <div class="brand">
-        <h1>MailKatman <span class="pill">ZERO-AI · 100% LOCAL</span></h1>
-        <p id="subtitle">8-layer deterministic email classifier running in microseconds right inside your browser.</p>
+        <h1>MailKatman <span class="pill">v4.0 · ZERO-AI · 100% LOCAL</span></h1>
+        <p id="subtitle">9-layer deterministic email engine (300k+ 20x L1+L2 memory, 100% early exit, 35 colored labels, 0 AI) running in microseconds.</p>
       </div>
       <div class="controls">
         <button id="btnEn" class="active" onclick="setLang('en')">EN</button>
@@ -145,11 +145,11 @@
     </header>
 
     <section class="metrics">
-      <div class="metric"><div class="val" id="mCats">28</div><div class="lbl" data-i18n="cats">Categories (+3 Workflows)</div></div>
-      <div class="metric"><div class="val">9</div><div class="lbl" data-i18n="layers">Deterministic Layers</div></div>
+      <div class="metric"><div class="val" id="mCats">28</div><div class="lbl" data-i18n="cats">Colored Categories (+6 Workflows)</div></div>
+      <div class="metric"><div class="val">100%</div><div class="lbl" data-i18n="early">Zero-Body Early Exit</div></div>
       <div class="metric"><div class="val" id="mDomains">-</div><div class="lbl" data-i18n="domains">O(1) Known Domains</div></div>
       <div class="metric"><div class="val" id="mPatterns">-</div><div class="lbl" data-i18n="patterns">5-Lang Aho-Corasick</div></div>
-      <div class="metric"><div class="val">15k+</div><div class="lbl" data-i18n="memory">54-Shard Memory Cap</div></div>
+      <div class="metric"><div class="val">300k+</div><div class="lbl" data-i18n="memory">20x L1+L2 Memory Cap</div></div>
       <div class="metric"><div class="val">0 KB</div><div class="lbl" data-i18n="ai">AI / ML Models Used</div></div>
     </section>
 
@@ -192,7 +192,7 @@
 
       <div class="card">
         <h2>
-          <span data-i18n="resultTitle">Live 8-Layer Decision Trace</span>
+          <span data-i18n="resultTitle">Live 9-Layer Decision Trace</span>
           <span id="liveUs" style="font-family:var(--mono);font-size:0.8rem;color:var(--accent-2);">-</span>
         </h2>
 
@@ -201,8 +201,10 @@
             <span class="cat-badge" id="outBadge">-</span>
             <span class="meta-tag fast" id="outLayer">-</span>
             <span class="meta-tag" id="outScore">-</span>
+            <span class="meta-tag" id="outUrgency">-</span>
           </div>
           <div class="cat-desc" id="outDesc"></div>
+          <div id="outExtracted" style="margin-top:8px;font-family:var(--mono);font-size:0.78rem;color:var(--accent-2);display:none;"></div>
         </div>
 
         <h2 style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;" data-i18n="scoresTitle">Competing Category Scores</h2>
@@ -228,8 +230,8 @@
 
     const PRESETS = [
       {
-        label: '🛡️ Fake Bank Phishing',
-        from: '"Garanti BBVA Güvenlik" <alert@garanti-onay.xyz>',
+        label: '🛡️ Cyrillic Homoglyph Bank',
+        from: 'G\u0430r\u0430nti BBVA <alert@bank-verify.org>',
         subject: 'Hesa\u200Bbınız askıya alındı! 24 saat içinde doğrulayın',
         snippet: 'Hemen doğrulama yapmazsanız hesabınız bloke edilecektir.',
         attach: '',
@@ -286,7 +288,7 @@
       {
         label: '💻 GitHub PR',
         from: 'dependabot[bot] <notifications@github.com>',
-        subject: 'Re: [lo/SabioOS] Pull request #42: Bump tokio',
+        subject: 'Re: [fkalsasx/mail-katman] Pull request #42: Bump engine',
         snippet: 'Merge commit in repository.',
         attach: '',
         headers: 'X-GitHub-Reason: subscribed\nIn-Reply-To: <pr42@github.com>'
@@ -335,9 +337,9 @@
 
     const I18N = {
       en: {
-        subtitle: '9-layer deterministic email engine (SaneBox/Hey/Superhuman features, 0 AI) running in microseconds.',
-        cats: 'Categories (+3 Workflows)', layers: 'Deterministic Layers', domains: 'O(1) Known Domains',
-        patterns: '5-Lang Aho-Corasick', memory: '54-Shard Memory Cap', ai: 'AI / ML Models Used',
+        subtitle: '9-layer deterministic email engine (300k+ 20x L1+L2 memory, 100% early exit, 35 colored labels, 0 AI) running in microseconds.',
+        cats: 'Colored Categories (+6 Workflows)', early: 'Zero-Body Early Exit', domains: 'O(1) Known Domains',
+        patterns: '5-Lang Aho-Corasick', memory: '20x L1+L2 Memory Cap', ai: 'AI / ML Models Used',
         inputTitle: 'Email Input (Metadata + Optional Headers)',
         resultTitle: 'Live 9-Layer Decision Trace',
         scoresTitle: 'Competing Category Scores',
@@ -345,9 +347,9 @@
         benchBtn: 'Run 10,000-Email Benchmark'
       },
       tr: {
-        subtitle: 'Doğrudan tarayıcında mikrosaniyeler içinde çalışan 9 katmanlı, 54-shard hafızalı, sıfır yapay zekalı motor.',
-        cats: 'Kategori (+3 İş Akışı)', layers: 'Deterministik Katman', domains: 'O(1) Bilinen Domain',
-        patterns: '5 Dilli Aho-Corasick', memory: '54-Shard Hafıza Kapasitesi', ai: 'Yapay Zeka Modeli',
+        subtitle: 'Tarayıcında mikrosaniyeler içinde çalışan 9 katmanlı, 300.000+ L1+L2 hafızalı, %100 erken çıkışlı, sıfır yapay zekalı motor.',
+        cats: 'Renkli Kategori (+6 İş Akışı)', early: 'Sıfır-Gövde Erken Çıkış', domains: 'O(1) Bilinen Domain',
+        patterns: '5 Dilli Aho-Corasick', memory: '20x L1+L2 Hafıza Kapasitesi', ai: 'Yapay Zeka Modeli',
         inputTitle: 'E-Posta Girdisi (Başlık + İsteğe Bağlı RFC Header)',
         resultTitle: 'Canlı 9 Katmanlı Karar Dökümü',
         scoresTitle: 'Yarışan Kategori Puanları',
@@ -417,10 +419,27 @@
       badge.style.color = cat.color.textColor;
 
       document.getElementById('outLayer').textContent =
-        (res.earlyExit ? '⚡ L' : '🔍 L') + res.stoppedAtLayer + (res.earlyExit ? ' EARLY EXIT' : ' BODY CHECK');
-      document.getElementById('outScore').textContent = 'Score: ' + res.score;
+        (res.earlyExit ? '⚡ L' : '🔍 L') + res.stoppedAtLayer + (res.earlyExit ? ' 100% EARLY EXIT' : ' BODY CHECK');
+      document.getElementById('outScore').textContent = 'Score: ' + res.score + ' (' + (res.confidence || 90) + '%)';
+      document.getElementById('outUrgency').textContent = 'Urgency: ' + (res.urgency || 'NORMAL');
       document.getElementById('outDesc').textContent = currentLang === 'en' ? cat.descriptionEn : cat.description;
       document.getElementById('liveUs').textContent = us.toFixed(0) + ' µs (' + (us / 1000).toFixed(3) + ' ms)';
+
+      const ex = res.extracted || {};
+      const exParts = [
+        ex.otp ? 'OTP: ' + ex.otp : '',
+        ex.pnr ? 'PNR: ' + ex.pnr : '',
+        ex.tracking ? 'Tracking: ' + ex.tracking : '',
+        ex.amount ? 'Amount: ' + ex.amount : '',
+        ex.hasImportantAttachment ? '📎 Paper Trail Attachment' : ''
+      ].filter(Boolean);
+      const exEl = document.getElementById('outExtracted');
+      if (exParts.length) {
+        exEl.style.display = 'block';
+        exEl.textContent = 'Extracted (Zero-AI): ' + exParts.join(' · ');
+      } else {
+        exEl.style.display = 'none';
+      }
 
       const entries = Object.entries(res.scores || {})
         .filter(([, v]) => v > 0)
@@ -491,7 +510,8 @@
 
       document.getElementById('inFrom').value = MK.AC.decodeRfc2047(headers['from'] || '');
       document.getElementById('inSubject').value = MK.AC.decodeRfc2047(headers['subject'] || '');
-      document.getElementById('inSnippet').value = rawBody.replace(/<[^>]+>/g, ' ').slice(0, 800).trim();
+      const cleanBody = rawBody.replace(/=\r?\n/g, '').replace(/=3D/gi, '=').replace(/<[^>]+>/g, ' ').slice(0, 800).trim();
+      document.getElementById('inSnippet').value = cleanBody;
       document.getElementById('inAttach').value = [...new Set(attachMatches)].join(', ');
       document.getElementById('inHeaders').value = headerLines.join('\n');
       evaluateLive();

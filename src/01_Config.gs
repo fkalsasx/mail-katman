@@ -1,6 +1,6 @@
 /**
- * MailKatman v3.0 — Sıfır Yapay Zekalı, 9 Katmanlı, 28 Kategorili + Parçalı Dev Hafızalı 7/24 Gmail Motoru
- * Modül 01: Kullanıcı Ayarları, VIP/BlackHole/Screener/Yanıt-Takip ve Özel Kural Motoru
+ * MailKatman v4.0 — Sıfır Yapay Zekalı, 9 Katmanlı, 28 Kategorili + 20x Çift Katmanlı Dev Hafızalı 7/24 Motor
+ * Modül 01: Kullanıcı Ayarları, %100 Erken Çıkış, L1+L2 Hafıza, Erteleme (Snooze) & Servis İş Akışları
  */
 
 var MK_CONFIG = {
@@ -22,57 +22,72 @@ var MK_CONFIG = {
   // gecmisiTara() çağrısında tek seferde işlenecek eski yazışma sayısı.
   BACKFILL_BATCH_SIZE: 100,
 
-  // Zaman aşımı koruyucusu (ms). Apps Script 6 dk limitine yaklaşmadan 45 sn'de güvenle durur.
+  // Zaman aşımı koruyucusu (ms).
   MAX_EXECUTION_MS: 45000,
 
-  // İkinci güçlü kategori varsa (ör. Steam faturası -> Fatura & Makbuz + Oyun & Medya) ikincil etiketi de ekle.
-  ENABLE_SECONDARY_LABEL: false,
-  SECONDARY_MIN_SCORE: 55,
+  // =========================================================================
+  // %100 ERKEN ÇIKIŞ MODU (ZERO-BODY DOWNLOAD — MAKSİMUM HIZ & MİNİMUM KOTA!)
+  // =========================================================================
+  // true (Varsayılan): Maillerin %100'ü gövde/ek HİÇ İNDİRİLMEDEN sadece metadata + RFC başlıkları
+  // + ücretsiz snippet + 20x hafıza ile çözülür! (Her mail için tek hafif RPC, sıfır ağır indirme!)
+  // false yaparsan sadece çok belirsiz kalan maillerde Katman 5 tembel gövde taramasını açar.
+  STRICT_EARLY_EXIT: true,
 
-  // İlk katmanlarda bu skora ulaşılırsa gövde indirmeye (Katman 5) HİÇ İNİLMEZ.
+  // STRICT_EARLY_EXIT = false iken erken çıkış eşikleri:
   EARLY_EXIT_SCORE: 72,
   AMBIGUOUS_MARGIN: 18,
 
+  // İkinci güçlü kategori varsa (ör. Steam faturası -> Fatura & Makbuz + Oyun & Medya) ikincil etiketi ekle.
+  ENABLE_SECONDARY_LABEL: false,
+  SECONDARY_MIN_SCORE: 55,
+
   // =========================================================================
-  // PARÇALI DEV HAFIZA (v3.0 — 10.000+ KAYIT, TEK RPC OKUMA/YAZMA, SIFIR AI!)
+  // 20x ÇİFT KATMANLI DEV HAFIZA (v4.0 — 300.000+ KAYIT KAPASİTESİ!)
+  //   L1 Sıcak Hafıza : PropertiesService (54 shard, ~15.000 aktif kayıt, tek RPC <30 ms)
+  //   L2 Derin Hafıza : Google Drive 16 parçalı JSON arşivi (~300.000+ kayıt, L1 taşmalarını saklar!)
   // =========================================================================
+  ENABLE_DEEP_DRIVE_MEMORY: true,
+  DRIVE_DB_FOLDER_NAME: 'MailKatman_DB',
+  DRIVE_BACKUP_FILENAME: 'MailKatman_Hafiza_Yedek.json',
+
   LEARN_REPLIED_CONTACTS: true,
   CONTACTS_REFRESH_HOURS: 12,
-  SENT_SCAN_THREADS: 250,            // İlk/periyodik taramada incelenecek Gönderilenler yazışma sayısı
+  SENT_SCAN_THREADS: 250,
 
-  // Gmail'de elinle başka Katman/* etiketine taşıdığın göndericileri & domainleri öğrenir.
   LEARN_FROM_USER_CORRECTIONS: true,
-
-  // Gönderici davranış profili: Aynı göndericiden X+ kez mail gelip HİÇ yanıt vermediysen
-  // tek yönlü toplu yayın (One-Way Broadcast) olarak tanır.
   ENABLE_CADENCE_PROFILING: true,
   ONE_WAY_BROADCAST_THRESHOLD: 4,
 
-  // Halihazırda bir Katman/* etiketi olan yazışmaları tekrar tarama (hız için true).
   SKIP_ALREADY_LABELED: true,
 
   // =========================================================================
-  // PHISHING & GÜVENLİK KALKANI (DMARC/SPF+DKIM + Marka/Domain Taklidi + Punycode + Ekler)
+  // PHISHING & GÜVENLİK KALKANI (DMARC/SPF+DKIM + Kiril Homoglif + Marka/Domain + Punycode + Ekler)
   // =========================================================================
   ENABLE_PHISHING_SHIELD: true,
 
   // =========================================================================
-  // PROFESYONEL SERVİS ÖZELLİKLERİ (SaneBox / Hey.com / Superhuman — 0 TL!)
+  // PARALI SERVİSLERDEN ÜSTÜN İŞ AKIŞLARI (SaneBox + Hey.com + Superhuman — 0 TL!)
   // =========================================================================
-  // 1) SaneBlackHole: Bir maili "Katman/Kara Delik" etiketine sürükle -> o gönderici ömür boyu otomatik arşivlenip okundu olur!
+  // 1) SaneBlackHole: Bir maili "Katman/Kara Delik" etiketine at -> ömür boyu otomatik arşiv + okundu!
   BLACKHOLE_ENABLED: true,
 
-  // 2) Hey.com Screener (İlk Kez Yazan Kapısı): Tanımadığın ve daha önce yazışmadığın yabancıları
-  //    doğrudan Kişisel yerine "Katman/İlk Kez Yazan" etiketine alır (yanıtlayınca otomatik onaylanır).
+  // 2) Auto-Snooze (SaneTomorrow / SaneNextWeek): Bir maili "Katman/Ertele-Yarın" veya "Katman/Ertele-Haftaya"
+  //    etiketine at -> gelen kutusundan gizlenir, vakti gelince otomatik OKUNMAMIŞ olarak geri döner!
+  SNOOZE_ENABLED: true,
+  SNOOZE_WAKE_HOUR: 8,
+
+  // 3) Hey.com Screener: İlk kez yazan tanınmayan yabancıları "Katman/İlk Kez Yazan" kapısında tutar.
   SCREENER_ENABLED: false,
 
-  // 3) SaneNoReplies (Yanıt Bekleyen Takip): Gönderdiğin maile X gündür yanıt gelmediyse
-  //    otomatik "Katman/Yanıt Bekleyen" etiketi basar; yanıt gelince etiketi kaldırır!
+  // 4) SaneNoReplies (Yanıt Bekleyen): Gönderdiğin maile X gündür yanıt gelmediyse işaretler, yanıt gelince siler!
   FOLLOW_UP_ENABLED: false,
   FOLLOW_UP_MIN_DAYS: 3,
   FOLLOW_UP_MAX_DAYS: 14,
 
-  // 4) Eski OTP & Promosyon Otomatik Temizliği (Varsayılan KAPALI — güvenli başlangıç)
+  // 5) Paper Trail / Ek Dosya Merkezi: Önemli PDF/Office/Bilet eki içeren maillere "Katman/Ek Dosyalı" ekler.
+  TAG_IMPORTANT_ATTACHMENTS: false,
+
+  // 6) Eski OTP / Promosyon / Soğuk Satış Otomatik Temizliği (Varsayılan KAPALI — güvenli başlangıç)
   AUTO_CLEANUP_ENABLED: false,
   AUTO_CLEANUP_RULES: {
     SECURITY_OTP:  { olderThanHours: 24, archive: true, markRead: true },
@@ -80,19 +95,16 @@ var MK_CONFIG = {
     COLD_OUTREACH: { olderThanDays: 7,   archive: true, markRead: true }
   },
 
-  // 5) Zengin HTML Günlük Özet Maili (Doğrudan Gmail linkleri + Tek Tıkla Abonelikten Çık listesi!)
+  // 7) Zengin HTML Günlük Özet (Kargo takip / PNR / Fatura tutarı çıkarımı + Tek Tıkla Abonelikten Çık!)
   DAILY_DIGEST_ENABLED: false,
   DAILY_DIGEST_HOUR: 21,
 
-  // 6) Google Sheets Canlı Denetim Tablosu (boş bırakırsan kapalı)
+  // 8) Google Sheets Canlı Denetim Tablosu (boş = kapalı)
   SHEETS_LOG_SPREADSHEET_ID: '',
   SHEETS_LOG_SHEET_NAME: 'MailKatmanLog',
 
-  // 7) Google Drive Hafıza Yedek Dosya Adı (hafizaYedekle / hafizaGeriYukle)
-  DRIVE_BACKUP_FILENAME: 'MailKatman_Hafiza_Yedek.json',
-
   // =========================================================================
-  // KATEGORİ BAZLI OTOMATİK AKSİYONLAR (Varsayılan: Sadece Etiketle, VIP/Phishing Yıldızlı)
+  // KATEGORİ BAZLI OTOMATİK AKSİYONLAR (Varsayılan: Güvenli Etiketleme, VIP/Phishing Yıldızlı)
   // =========================================================================
   CATEGORY_ACTIONS: {
     VIP_PRIORITY:      { archive: false, markRead: false, star: true  },
@@ -116,9 +128,9 @@ var MK_CONFIG = {
     EDUCATION:         { archive: false, markRead: false, star: false },
     LEGAL_POLICY:      { archive: false, markRead: false, star: false },
     SUBSCRIPTIONS:     { archive: false, markRead: false, star: false },
+    COLD_OUTREACH:     { archive: false, markRead: false, star: false },
     NEWS_NEWSLETTER:   { archive: false, markRead: false, star: false },
     PROMOTIONS:        { archive: false, markRead: false, star: false },
-    COLD_OUTREACH:     { archive: false, markRead: false, star: false },
     GAMING_MEDIA:      { archive: false, markRead: false, star: false },
     SOCIAL:            { archive: false, markRead: false, star: false },
     PERSONAL:          { archive: false, markRead: false, star: false },
@@ -128,31 +140,11 @@ var MK_CONFIG = {
   // =========================================================================
   // KATMAN 0: VIP, SABİTLEMELER, YOKSAYMA & GELİŞMİŞ KURAL MOTORU (O(1))
   // =========================================================================
-  // Asla kaçırmak istemediğin insanlar (anında VIP & Öncelikli + Yıldızlanır!):
-  VIP_SENDERS: [
-    // 'patron@sirketim.com',
-    // 'aile@gmail.com'
-  ],
-
-  VIP_DOMAINS: [
-    // 'en-onemli-musterim.com'
-  ],
-
-  PINNED_SENDERS: {
-    // 'muhasebe@sirketim.com': 'INVOICES_RECEIPTS'
-  },
-
-  PINNED_DOMAINS: {
-    // 'sirketim.com': 'WORK_MEETINGS'
-  },
-
+  VIP_SENDERS: [],
+  VIP_DOMAINS: [],
+  PINNED_SENDERS: {},
+  PINNED_DOMAINS: {},
   IGNORE_SENDERS: [],
   IGNORE_DOMAINS: [],
-
-  // Gelişmiş çoklu koşul kuralları:
-  // Koşullar: fromContains, domainEquals, subjectContains, snippetContains, headerExists, attachmentExt
-  // Aksiyonlar: category (zorunlu), archive?, markRead?, star?
-  CUSTOM_RULES: [
-    // { name: 'Acil Proje', subjectContains: '[ACIL]', category: 'WORK_MEETINGS', star: true }
-  ]
+  CUSTOM_RULES: []
 };

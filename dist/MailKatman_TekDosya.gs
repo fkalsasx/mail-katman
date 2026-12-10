@@ -1,15 +1,17 @@
 /**
  * ============================================================================
- * MailKatman v3.0.0 — Zero-AI, 9-Layer, 28-Category + 54-Shard Memory Gmail Engine
+ * MailKatman v4.0.0 — Zero-AI, 9-Layer, 100% Early-Exit + 20x L1+L2 Memory Engine
  * ============================================================================
- * Features: SaneBlackHole, Hey.com Screener, Awaiting Reply, VIP Fast-Lane,
- * Cold Outreach Blocker, 5-Language Aho-Corasick, Phishing Shield & 15,000+ Memory.
+ * Features: 35 Colored Labels, 300k+ L1+L2 Hybrid Memory, Auto-Snooze, BlackHole,
+ * Hey.com Screener, Awaiting Reply, VIP Fast-Lane, Cold Outreach Blocker,
+ * Cyrillic Homoglyph Phishing Shield & Structured OTP/PNR/Tracking Extraction.
  * Setup (60 Seconds — Runs 24/7 on Google Servers, Zero PC/Server Needed):
  *   1. Open https://script.google.com -> "New Project".
  *   2. Replace Code.gs with this ENTIRE file and save (Ctrl+S).
  *   3. (Recommended) Left sidebar "Services (+)" -> "Gmail API" -> "Add".
  *   4. Optional: Set MK_CONFIG.LANGUAGE = "en" for English labels ("Layer/*").
  *   5. Run "ornekTestEt" to preview safely, then run "kurulumYap" to start 24/7!
+ *   6. Already had colorless labels? Run "renkleriGuncelle()" to color all 35 labels!
  * ============================================================================
  */
 
@@ -18,8 +20,8 @@
 // ----------------------------------------------------------------------------
 
 /**
- * MailKatman v3.0 — Sıfır Yapay Zekalı, 9 Katmanlı, 28 Kategorili + Parçalı Dev Hafızalı 7/24 Gmail Motoru
- * Modül 01: Kullanıcı Ayarları, VIP/BlackHole/Screener/Yanıt-Takip ve Özel Kural Motoru
+ * MailKatman v4.0 — Sıfır Yapay Zekalı, 9 Katmanlı, 28 Kategorili + 20x Çift Katmanlı Dev Hafızalı 7/24 Motor
+ * Modül 01: Kullanıcı Ayarları, %100 Erken Çıkış, L1+L2 Hafıza, Erteleme (Snooze) & Servis İş Akışları
  */
 
 var MK_CONFIG = {
@@ -41,57 +43,72 @@ var MK_CONFIG = {
   // gecmisiTara() çağrısında tek seferde işlenecek eski yazışma sayısı.
   BACKFILL_BATCH_SIZE: 100,
 
-  // Zaman aşımı koruyucusu (ms). Apps Script 6 dk limitine yaklaşmadan 45 sn'de güvenle durur.
+  // Zaman aşımı koruyucusu (ms).
   MAX_EXECUTION_MS: 45000,
 
-  // İkinci güçlü kategori varsa (ör. Steam faturası -> Fatura & Makbuz + Oyun & Medya) ikincil etiketi de ekle.
-  ENABLE_SECONDARY_LABEL: false,
-  SECONDARY_MIN_SCORE: 55,
+  // =========================================================================
+  // %100 ERKEN ÇIKIŞ MODU (ZERO-BODY DOWNLOAD — MAKSİMUM HIZ & MİNİMUM KOTA!)
+  // =========================================================================
+  // true (Varsayılan): Maillerin %100'ü gövde/ek HİÇ İNDİRİLMEDEN sadece metadata + RFC başlıkları
+  // + ücretsiz snippet + 20x hafıza ile çözülür! (Her mail için tek hafif RPC, sıfır ağır indirme!)
+  // false yaparsan sadece çok belirsiz kalan maillerde Katman 5 tembel gövde taramasını açar.
+  STRICT_EARLY_EXIT: true,
 
-  // İlk katmanlarda bu skora ulaşılırsa gövde indirmeye (Katman 5) HİÇ İNİLMEZ.
+  // STRICT_EARLY_EXIT = false iken erken çıkış eşikleri:
   EARLY_EXIT_SCORE: 72,
   AMBIGUOUS_MARGIN: 18,
 
+  // İkinci güçlü kategori varsa (ör. Steam faturası -> Fatura & Makbuz + Oyun & Medya) ikincil etiketi ekle.
+  ENABLE_SECONDARY_LABEL: false,
+  SECONDARY_MIN_SCORE: 55,
+
   // =========================================================================
-  // PARÇALI DEV HAFIZA (v3.0 — 10.000+ KAYIT, TEK RPC OKUMA/YAZMA, SIFIR AI!)
+  // 20x ÇİFT KATMANLI DEV HAFIZA (v4.0 — 300.000+ KAYIT KAPASİTESİ!)
+  //   L1 Sıcak Hafıza : PropertiesService (54 shard, ~15.000 aktif kayıt, tek RPC <30 ms)
+  //   L2 Derin Hafıza : Google Drive 16 parçalı JSON arşivi (~300.000+ kayıt, L1 taşmalarını saklar!)
   // =========================================================================
+  ENABLE_DEEP_DRIVE_MEMORY: true,
+  DRIVE_DB_FOLDER_NAME: 'MailKatman_DB',
+  DRIVE_BACKUP_FILENAME: 'MailKatman_Hafiza_Yedek.json',
+
   LEARN_REPLIED_CONTACTS: true,
   CONTACTS_REFRESH_HOURS: 12,
-  SENT_SCAN_THREADS: 250,            // İlk/periyodik taramada incelenecek Gönderilenler yazışma sayısı
+  SENT_SCAN_THREADS: 250,
 
-  // Gmail'de elinle başka Katman/* etiketine taşıdığın göndericileri & domainleri öğrenir.
   LEARN_FROM_USER_CORRECTIONS: true,
-
-  // Gönderici davranış profili: Aynı göndericiden X+ kez mail gelip HİÇ yanıt vermediysen
-  // tek yönlü toplu yayın (One-Way Broadcast) olarak tanır.
   ENABLE_CADENCE_PROFILING: true,
   ONE_WAY_BROADCAST_THRESHOLD: 4,
 
-  // Halihazırda bir Katman/* etiketi olan yazışmaları tekrar tarama (hız için true).
   SKIP_ALREADY_LABELED: true,
 
   // =========================================================================
-  // PHISHING & GÜVENLİK KALKANI (DMARC/SPF+DKIM + Marka/Domain Taklidi + Punycode + Ekler)
+  // PHISHING & GÜVENLİK KALKANI (DMARC/SPF+DKIM + Kiril Homoglif + Marka/Domain + Punycode + Ekler)
   // =========================================================================
   ENABLE_PHISHING_SHIELD: true,
 
   // =========================================================================
-  // PROFESYONEL SERVİS ÖZELLİKLERİ (SaneBox / Hey.com / Superhuman — 0 TL!)
+  // PARALI SERVİSLERDEN ÜSTÜN İŞ AKIŞLARI (SaneBox + Hey.com + Superhuman — 0 TL!)
   // =========================================================================
-  // 1) SaneBlackHole: Bir maili "Katman/Kara Delik" etiketine sürükle -> o gönderici ömür boyu otomatik arşivlenip okundu olur!
+  // 1) SaneBlackHole: Bir maili "Katman/Kara Delik" etiketine at -> ömür boyu otomatik arşiv + okundu!
   BLACKHOLE_ENABLED: true,
 
-  // 2) Hey.com Screener (İlk Kez Yazan Kapısı): Tanımadığın ve daha önce yazışmadığın yabancıları
-  //    doğrudan Kişisel yerine "Katman/İlk Kez Yazan" etiketine alır (yanıtlayınca otomatik onaylanır).
+  // 2) Auto-Snooze (SaneTomorrow / SaneNextWeek): Bir maili "Katman/Ertele-Yarın" veya "Katman/Ertele-Haftaya"
+  //    etiketine at -> gelen kutusundan gizlenir, vakti gelince otomatik OKUNMAMIŞ olarak geri döner!
+  SNOOZE_ENABLED: true,
+  SNOOZE_WAKE_HOUR: 8,
+
+  // 3) Hey.com Screener: İlk kez yazan tanınmayan yabancıları "Katman/İlk Kez Yazan" kapısında tutar.
   SCREENER_ENABLED: false,
 
-  // 3) SaneNoReplies (Yanıt Bekleyen Takip): Gönderdiğin maile X gündür yanıt gelmediyse
-  //    otomatik "Katman/Yanıt Bekleyen" etiketi basar; yanıt gelince etiketi kaldırır!
+  // 4) SaneNoReplies (Yanıt Bekleyen): Gönderdiğin maile X gündür yanıt gelmediyse işaretler, yanıt gelince siler!
   FOLLOW_UP_ENABLED: false,
   FOLLOW_UP_MIN_DAYS: 3,
   FOLLOW_UP_MAX_DAYS: 14,
 
-  // 4) Eski OTP & Promosyon Otomatik Temizliği (Varsayılan KAPALI — güvenli başlangıç)
+  // 5) Paper Trail / Ek Dosya Merkezi: Önemli PDF/Office/Bilet eki içeren maillere "Katman/Ek Dosyalı" ekler.
+  TAG_IMPORTANT_ATTACHMENTS: false,
+
+  // 6) Eski OTP / Promosyon / Soğuk Satış Otomatik Temizliği (Varsayılan KAPALI — güvenli başlangıç)
   AUTO_CLEANUP_ENABLED: false,
   AUTO_CLEANUP_RULES: {
     SECURITY_OTP:  { olderThanHours: 24, archive: true, markRead: true },
@@ -99,19 +116,16 @@ var MK_CONFIG = {
     COLD_OUTREACH: { olderThanDays: 7,   archive: true, markRead: true }
   },
 
-  // 5) Zengin HTML Günlük Özet Maili (Doğrudan Gmail linkleri + Tek Tıkla Abonelikten Çık listesi!)
+  // 7) Zengin HTML Günlük Özet (Kargo takip / PNR / Fatura tutarı çıkarımı + Tek Tıkla Abonelikten Çık!)
   DAILY_DIGEST_ENABLED: false,
   DAILY_DIGEST_HOUR: 21,
 
-  // 6) Google Sheets Canlı Denetim Tablosu (boş bırakırsan kapalı)
+  // 8) Google Sheets Canlı Denetim Tablosu (boş = kapalı)
   SHEETS_LOG_SPREADSHEET_ID: '',
   SHEETS_LOG_SHEET_NAME: 'MailKatmanLog',
 
-  // 7) Google Drive Hafıza Yedek Dosya Adı (hafizaYedekle / hafizaGeriYukle)
-  DRIVE_BACKUP_FILENAME: 'MailKatman_Hafiza_Yedek.json',
-
   // =========================================================================
-  // KATEGORİ BAZLI OTOMATİK AKSİYONLAR (Varsayılan: Sadece Etiketle, VIP/Phishing Yıldızlı)
+  // KATEGORİ BAZLI OTOMATİK AKSİYONLAR (Varsayılan: Güvenli Etiketleme, VIP/Phishing Yıldızlı)
   // =========================================================================
   CATEGORY_ACTIONS: {
     VIP_PRIORITY:      { archive: false, markRead: false, star: true  },
@@ -135,9 +149,9 @@ var MK_CONFIG = {
     EDUCATION:         { archive: false, markRead: false, star: false },
     LEGAL_POLICY:      { archive: false, markRead: false, star: false },
     SUBSCRIPTIONS:     { archive: false, markRead: false, star: false },
+    COLD_OUTREACH:     { archive: false, markRead: false, star: false },
     NEWS_NEWSLETTER:   { archive: false, markRead: false, star: false },
     PROMOTIONS:        { archive: false, markRead: false, star: false },
-    COLD_OUTREACH:     { archive: false, markRead: false, star: false },
     GAMING_MEDIA:      { archive: false, markRead: false, star: false },
     SOCIAL:            { archive: false, markRead: false, star: false },
     PERSONAL:          { archive: false, markRead: false, star: false },
@@ -147,33 +161,13 @@ var MK_CONFIG = {
   // =========================================================================
   // KATMAN 0: VIP, SABİTLEMELER, YOKSAYMA & GELİŞMİŞ KURAL MOTORU (O(1))
   // =========================================================================
-  // Asla kaçırmak istemediğin insanlar (anında VIP & Öncelikli + Yıldızlanır!):
-  VIP_SENDERS: [
-    // 'patron@sirketim.com',
-    // 'aile@gmail.com'
-  ],
-
-  VIP_DOMAINS: [
-    // 'en-onemli-musterim.com'
-  ],
-
-  PINNED_SENDERS: {
-    // 'muhasebe@sirketim.com': 'INVOICES_RECEIPTS'
-  },
-
-  PINNED_DOMAINS: {
-    // 'sirketim.com': 'WORK_MEETINGS'
-  },
-
+  VIP_SENDERS: [],
+  VIP_DOMAINS: [],
+  PINNED_SENDERS: {},
+  PINNED_DOMAINS: {},
   IGNORE_SENDERS: [],
   IGNORE_DOMAINS: [],
-
-  // Gelişmiş çoklu koşul kuralları:
-  // Koşullar: fromContains, domainEquals, subjectContains, snippetContains, headerExists, attachmentExt
-  // Aksiyonlar: category (zorunlu), archive?, markRead?, star?
-  CUSTOM_RULES: [
-    // { name: 'Acil Proje', subjectContains: '[ACIL]', category: 'WORK_MEETINGS', star: true }
-  ]
+  CUSTOM_RULES: []
 };
 
 
@@ -192,6 +186,9 @@ var MK_CONFIG = {
  */
 
 var MK_TAXONOMY = {
+  // Ana üst klasör ("Katman" / "Layer") rengi — Gmail sol menüde belirgin görünür!
+  PARENT_COLOR: { backgroundColor: '#4986e7', textColor: '#ffffff' },
+
   CATEGORIES: {
     VIP_PRIORITY: {
       id: 'VIP_PRIORITY', code: 'VP',
@@ -419,7 +416,7 @@ var MK_TAXONOMY = {
     }
   },
 
-  // SaneBox / Hey.com tarzı özel iş akışı etiketleri
+  // SaneBox / Hey.com / Superhuman tarzı renkli iş akışı etiketleri (6 adet!)
   WORKFLOW_LABELS: {
     BLACKHOLE: {
       id: 'BLACKHOLE',
@@ -435,6 +432,21 @@ var MK_TAXONOMY = {
       id: 'AWAITING_REPLY',
       label: 'Yanıt Bekleyen', labelEn: 'Awaiting Reply',
       color: { backgroundColor: '#4986e7', textColor: '#ffffff' }
+    },
+    SNOOZE_TOMORROW: {
+      id: 'SNOOZE_TOMORROW',
+      label: 'Ertele-Yarın', labelEn: 'Snooze-Tomorrow',
+      color: { backgroundColor: '#a479e2', textColor: '#ffffff' }
+    },
+    SNOOZE_NEXT_WEEK: {
+      id: 'SNOOZE_NEXT_WEEK',
+      label: 'Ertele-Haftaya', labelEn: 'Snooze-NextWeek',
+      color: { backgroundColor: '#6d9eeb', textColor: '#ffffff' }
+    },
+    HAS_ATTACHMENT: {
+      id: 'HAS_ATTACHMENT',
+      label: 'Ek Dosyalı', labelEn: 'Has Attachments',
+      color: { backgroundColor: '#44b984', textColor: '#ffffff' }
     }
   },
 
@@ -447,7 +459,7 @@ var MK_TAXONOMY = {
     'SOCIAL', 'PERSONAL', 'SYSTEM_AUTO'
   ],
 
-  WORKFLOW_IDS: ['BLACKHOLE', 'SCREENER', 'AWAITING_REPLY'],
+  WORKFLOW_IDS: ['BLACKHOLE', 'SCREENER', 'AWAITING_REPLY', 'SNOOZE_TOMORROW', 'SNOOZE_NEXT_WEEK', 'HAS_ATTACHMENT'],
 
   _codeToId: null,
 
@@ -2140,6 +2152,23 @@ var MK_AC = (function () {
     '\u00d9': 'u', '\u00f9': 'u', '\u00da': 'u', '\u00fa': 'u',
     '\u00d1': 'n', '\u00f1': 'n',
     '\u00df': 's',
+    // Kiril & Yunan homoglif (phishing taklit) harf katlaması ("Gаrаnti", "PаyPаl")
+    '\u0410': 'a', '\u0430': 'a', // А, а
+    '\u0415': 'e', '\u0435': 'e', // Е, е
+    '\u041e': 'o', '\u043e': 'o', // О, о
+    '\u0420': 'p', '\u0440': 'p', // Р, р
+    '\u0421': 'c', '\u0441': 'c', // С, с
+    '\u0425': 'x', '\u0445': 'x', // Х, х
+    '\u0423': 'y', '\u0443': 'y', // У, у
+    '\u0406': 'i', '\u0456': 'i', // І, і
+    '\u0405': 's', '\u0455': 's', // Ѕ, ѕ
+    '\u041a': 'k', '\u043a': 'k', // К, к
+    '\u041c': 'm', '\u043c': 'm', // М, м
+    '\u041d': 'h', '\u043d': 'h', // Н, н
+    '\u0422': 't', '\u0442': 't', // Т, т
+    '\u0391': 'a', '\u03b1': 'a', // Α, α
+    '\u039f': 'o', '\u03bf': 'o', // Ο, ο
+    '\u0395': 'e', '\u03b5': 'e', // Ε, ε
     '\u2018': "'", '\u2019': "'", '\u02bc': "'", // Akıllı kesme işaretleri
     '\u201c': '"', '\u201d': '"',
     '\u2013': '-', '\u2014': '-', '\u2212': '-', // Tire çeşitleri
@@ -2407,10 +2436,43 @@ var MK_AC = (function () {
     return { scan: scan, nodeCount: nodes.length };
   }
 
+  /**
+   * Aynı metinde Latin + Kiril/Yunan harfleri kasıtlı karıştırılmışsa (homoglif phishing!) tespit eder.
+   */
+  function hasMixedScriptHomoglyph(str) {
+    if (!str) return false;
+    var hasLatin = false;
+    var hasConfusable = false;
+    for (var i = 0; i < str.length; i++) {
+      var code = str.charCodeAt(i);
+      if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
+        hasLatin = true;
+      } else if ((code >= 0x0400 && code <= 0x04FF) || (code >= 0x0370 && code <= 0x03FF)) {
+        hasConfusable = true;
+      }
+      if (hasLatin && hasConfusable) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Sadece HTML gövdeli maillerde etiketleri ve style/script bloklarını temizleyip düz metin çıkarır.
+   */
+  function stripHtmlTags(html) {
+    if (!html) return '';
+    return String(html)
+      .replace(/<(?:script|style)[^>]*>[\s\S]*?<\/(?:script|style)>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   return {
     decodeRfc2047: decodeRfc2047,
     decodeHtmlEntities: decodeHtmlEntities,
     normalizeText: normalizeText,
+    hasMixedScriptHomoglyph: hasMixedScriptHomoglyph,
+    stripHtmlTags: stripHtmlTags,
     createAutomaton: createAutomaton
   };
 })();
@@ -2421,44 +2483,42 @@ var MK_AC = (function () {
 // ----------------------------------------------------------------------------
 
 /**
- * MailKatman v3.0 — Modül 09: 22x Büyütülmüş Parçalı Dev Hafıza Motoru (Sharded Memory Engine)
+ * MailKatman v4.0 — Modül 09: 20x Büyütülmüş Çift Katmanlı (L1 + L2) Dev Hafıza Motoru
  *
- * Google Apps Script PropertiesService sınırları:
- *   - Anahtar başına: 9 KB | Toplam bütçe: 500 KB
+ * MİMARİ (v3.0: ~15.000 kayıt -> v4.0: 300.000+ KAYIT = 20 KAT BÜYÜME!):
  *
- * v2.1'de tüm kişiler ve öğrenilen göndericiler 2 anahtara (~16 KB = ~450 kayıt) sıkışıyordu.
- * v3.0'da FNV-1a hash tabanlı 54 parçalı (sharded) mimari + 2 harfli kompakt kategori kodları +
- * TEK RPC toplu okuma (getProperties) + TEK RPC kirli parça yazma (setProperties) ile:
+ *   [L1 SICAK HAFIZA — PropertiesService (54 Shard, ~408 KB, Tek RPC <30 ms)]
+ *     - En aktif 15.000 gönderici, kişi, domain, kara delik, screener ve erteleme (snooze) kaydı.
+ *     - Tüm sıcak okumalar O(1), kirli yazmalar tek setProperties() RPC'si ile biter.
  *
- *   1. Replied Contacts (12 shard, ~91 KB)  : ~3.500+ gerçek kişi
- *   2. Learned Senders  (10 shard, ~76 KB)  : ~2.500+ kullanıcı düzeltmesi
- *   3. Domain Memory    (6 shard,  ~45 KB)  : ~1.500+ domain tercihi (otomatik terfi!)
- *   4. Sender Profiles  (16 shard, ~121 KB) : ~4.500+ gönderici davranış/frekans profili
- *   5. BlackHole        (4 shard,  ~30 KB)  : ~1.000+ susturulmuş gönderici/domain
- *   6. Screener         (6 shard,  ~45 KB)  : ~2.000+ onaylı/engelli adres
- *   -------------------------------------------------------------------------
- *   TOPLAM KAPASİTE: ~15.000+ KAYIT (~408 KB / 500 KB güvenli bütçe) + Google Drive JSON Yedek!
+ *   [L2 DERİN SOĞUK ARŞİV — Google Drive 16 Parçalı Veritabanı (~16 MB = 300.000+ Kayıt!)]
+ *     - L1'deki bir shard 7.6 KB sınırına ulaşınca eski kayıtlar SİLİNMEZ -> L2 Drive kovasına taşınır!
+ *     - L1'de bulunmayan bir gönderici gerektiğinde L2'deki ilgili kovadan (tek kova = FNV-1a % 16)
+ *       okunup anında L1'e terfi ettirilir (Read-Through Promotion)!
+ *     - DriveApp yetkisi yoksa veya kapalıysa sıfır hatayla saf L1 54-shard modunda çalışır.
+ *
+ *   + Snooze (Erteleme) zamanlayıcı deposu: threadId -> wakeEpochMs
+ *   + Tek tıkla tüm L1+L2 yedeği (exportSnapshot / importSnapshot)
  */
 
 var MK_MEMORY = (function () {
-  var SHARD_MAX_UTF8_BYTES = 7600; // 9 KB sınırının güvenli altında
+  var SHARD_MAX_UTF8_BYTES = 7600;
+  var L2_BUCKET_COUNT = 16; // 16 kova x ~1 MB = 16 MB -> 300.000+ kayıt kapasitesi!
 
   var NAMESPACES = {
-    contacts:  { prefix: 'MK_M_CT_', shards: 12 }, // email -> dayEpoch (number)
+    contacts:  { prefix: 'MK_M_CT_', shards: 12 }, // email -> dayEpoch
     learned:   { prefix: 'MK_M_LR_', shards: 10 }, // email -> [catCode, dayEpoch]
     domains:   { prefix: 'MK_M_DM_', shards: 6  }, // rootDomain -> [catCode, count, dayEpoch]
     profiles:  { prefix: 'MK_M_PF_', shards: 16 }, // email -> [recvCount, replyCount, lastCatCode, dayEpoch]
     blackhole: { prefix: 'MK_M_BH_', shards: 4  }, // emailOrDomain -> dayEpoch
-    screener:  { prefix: 'MK_M_SC_', shards: 6  }  // email -> 1 (approved) | 0 (blocked)
+    screener:  { prefix: 'MK_M_SC_', shards: 4  }, // email -> 1 (approved) | 0 (blocked)
+    snooze:    { prefix: 'MK_M_SN_', shards: 2  }  // threadId -> [wakeEpochMs, wfType]
   };
 
   function todayDay() {
     return Math.floor(Date.now() / 86400000);
   }
 
-  /**
-   * Hızlı deterministik FNV-1a 32-bit hash (sıfır kütüphane, düzgün shard dağılımı).
-   */
   function fnv1a(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) {
@@ -2470,8 +2530,11 @@ var MK_MEMORY = (function () {
 
   function shardKey(nsName, key) {
     var ns = NAMESPACES[nsName];
-    var idx = fnv1a(key) % ns.shards;
-    return ns.prefix + idx;
+    return ns.prefix + (fnv1a(key) % ns.shards);
+  }
+
+  function l2BucketId(key) {
+    return fnv1a(key) % L2_BUCKET_COUNT;
   }
 
   function utf8Bytes(str) {
@@ -2486,75 +2549,102 @@ var MK_MEMORY = (function () {
     return bytes;
   }
 
-  /**
-   * Tek bir shard'ı UTF-8 bayt sınırının (7.6 KB) altına inene kadar en eski (LRU)
-   * girdilerden kırparak serileştirir.
-   */
-  function serializeShardSafe(nsName, obj) {
-    var ser = JSON.stringify(obj);
-    if (utf8Bytes(ser) <= SHARD_MAX_UTF8_BYTES) return ser;
-
-    var keys = Object.keys(obj);
-    // Yaşa / aktiviteye göre sırala (en eski ve en az aktif olanlar ilk çıkarılır)
-    keys.sort(function (a, b) {
-      return extractRecency(nsName, obj[a]) - extractRecency(nsName, obj[b]);
-    });
-
-    var dropped = 0;
-    while (utf8Bytes(ser) > SHARD_MAX_UTF8_BYTES && dropped < keys.length - 5) {
-      var batch = Math.max(1, Math.floor((keys.length - dropped) * 0.15));
-      for (var i = 0; i < batch && dropped < keys.length - 5; i++) {
-        delete obj[keys[dropped++]];
-      }
-      ser = JSON.stringify(obj);
-    }
-    return ser;
-  }
-
   function extractRecency(nsName, val) {
     if (typeof val === 'number') return val;
     if (Array.isArray(val)) {
       if (nsName === 'profiles') return (val[3] || 0) + (val[1] > 0 ? 500 : 0) + Math.min(val[0] || 0, 50);
       if (nsName === 'learned') return val[1] || 0;
       if (nsName === 'domains') return (val[2] || 0) + (val[1] || 0) * 10;
+      if (nsName === 'snooze') return val[0] || 0;
     }
     return 0;
   }
 
   /**
-   * TEK RPC ile tüm parçalı hafızayı RAM'e yükleyen oturum (Session) nesnesi oluşturur.
-   * Tüm okumalar O(1), yazmalar bellek içinde biriktirilip flush() ile TEK RPC'de diske yazılır!
+   * Varsayılan Google Drive L2 Derin Hafıza Adaptörü (DriveApp mevcutsa otomatik bağlanır).
    */
-  function openSession(propsOverride) {
+  function createDriveL2Adapter() {
+    if (!MK_CONFIG.ENABLE_DEEP_DRIVE_MEMORY) return null;
+    if (typeof DriveApp === 'undefined' || !DriveApp || !DriveApp.getFoldersByName) return null;
+
+    var folderCache = null;
+    function getFolder() {
+      if (folderCache) return folderCache;
+      var fname = MK_CONFIG.DRIVE_DB_FOLDER_NAME || 'MailKatman_DB';
+      var it = DriveApp.getFoldersByName(fname);
+      folderCache = it.hasNext() ? it.next() : DriveApp.createFolder(fname);
+      return folderCache;
+    }
+
+    return {
+      readBucket: function (bucketId) {
+        try {
+          var folder = getFolder();
+          var name = 'mk_l2_' + bucketId + '.json';
+          var files = folder.getFilesByName(name);
+          if (!files.hasNext()) return null;
+          var raw = files.next().getBlob().getDataAsString('UTF-8');
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      },
+      writeBucket: function (bucketId, dataObj) {
+        try {
+          var folder = getFolder();
+          var name = 'mk_l2_' + bucketId + '.json';
+          var content = JSON.stringify(dataObj);
+          var files = folder.getFilesByName(name);
+          if (files.hasNext()) {
+            files.next().setContent(content);
+          } else {
+            folder.createFile(name, content, 'application/json');
+          }
+          return true;
+        } catch (e) {
+          return false;
+        }
+      },
+      listBucketIds: function () {
+        var ids = [];
+        for (var i = 0; i < L2_BUCKET_COUNT; i++) ids.push(i);
+        return ids;
+      }
+    };
+  }
+
+  /**
+   * L1 (PropertiesService 54 Shard) + L2 (Google Drive 16 Kova = 300.000+ Kayıt) Hibrit Oturum açar.
+   * @param {Object} propsOverride  Testler için sahte PropertiesService
+   * @param {Object} l2Override     Testler için sahte L2 Drive adaptörü
+   */
+  function openSession(propsOverride, l2Override) {
     var props = propsOverride ||
       (typeof PropertiesService !== 'undefined' && PropertiesService && PropertiesService.getScriptProperties
         ? PropertiesService.getScriptProperties()
         : null);
 
+    var l2 = l2Override !== undefined ? l2Override : createDriveL2Adapter();
+    var l2Cache = Object.create(null); // bucketId -> { contacts:{}, learned:{}, ... }
+    var l2Dirty = Object.create(null); // bucketId -> true
+    var l2SpilledCount = 0;
+    var l2Hits = 0;
+
     var rawAll = {};
     if (props) {
       try {
-        if (typeof props.getProperties === 'function') {
-          rawAll = props.getProperties() || {};
-        }
-      } catch (e) {
-        rawAll = {};
-      }
+        if (typeof props.getProperties === 'function') rawAll = props.getProperties() || {};
+      } catch (e) { rawAll = {}; }
     }
 
-    // Namespace başına birleştirilmiş O(1) görünümler + shard bazlı kirli takip
-    var shards = Object.create(null); // shardKey -> parsed object
-    var dirty = Object.create(null);  // shardKey -> true
-    var flat = {
-      contacts: Object.create(null),
-      learned: Object.create(null),
-      domains: Object.create(null),
-      profiles: Object.create(null),
-      blackhole: Object.create(null),
-      screener: Object.create(null)
-    };
+    var shards = Object.create(null);
+    var dirty = Object.create(null);
+    var flat = Object.create(null);
+    for (var initNs in NAMESPACES) {
+      flat[initNs] = Object.create(null);
+    }
 
-    // Tek seferde tüm shard'ları çöz
+    // L1 tüm 54 shard'ı TEK RPC sonucundan belleğe yükle
     for (var nsName in NAMESPACES) {
       var ns = NAMESPACES[nsName];
       for (var s = 0; s < ns.shards; s++) {
@@ -2568,17 +2658,12 @@ var MK_MEMORY = (function () {
           var parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
             shards[sk] = parsed;
-            for (var k in parsed) {
-              flat[nsName][k] = parsed[k];
-            }
+            for (var k in parsed) flat[nsName][k] = parsed[k];
           }
-        } catch (e) {
-          // Bozuk shard varsa sessizce sıfırla
-        }
+        } catch (e) {}
       }
     }
 
-    // Geriye dönük uyumluluk: Eski v2.1 tek-anahtar kayıtları varsa otomatik yeni parçalara göç et!
     migrateLegacyIfPresent(rawAll);
 
     function migrateLegacyIfPresent(allProps) {
@@ -2593,9 +2678,7 @@ var MK_MEMORY = (function () {
         try {
           var obj = JSON.parse(allProps.MK_LEARNED_SENDERS);
           for (var em in obj) {
-            if (MK_TAXONOMY.CATEGORIES[obj[em]]) {
-              put('learned', em, [MK_TAXONOMY.getCode(obj[em]), day]);
-            }
+            if (MK_TAXONOMY.CATEGORIES[obj[em]]) put('learned', em, [MK_TAXONOMY.getCode(obj[em]), day]);
           }
         } catch (e) {}
       }
@@ -2604,6 +2687,69 @@ var MK_MEMORY = (function () {
     function ensureShard(sk) {
       if (!shards[sk]) shards[sk] = Object.create(null);
       return shards[sk];
+    }
+
+    function ensureL2Bucket(bid) {
+      if (l2Cache[bid] !== undefined) return l2Cache[bid];
+      var loaded = l2 ? l2.readBucket(bid) : null;
+      if (!loaded || typeof loaded !== 'object') {
+        loaded = {};
+      }
+      l2Cache[bid] = loaded;
+      return loaded;
+    }
+
+    function spillToL2(nsName, key, val) {
+      if (!l2 || nsName === 'snooze') return;
+      var bid = l2BucketId(key);
+      var bucket = ensureL2Bucket(bid);
+      if (!bucket[nsName]) bucket[nsName] = {};
+      bucket[nsName][key] = val;
+      l2Dirty[bid] = true;
+      l2SpilledCount++;
+    }
+
+    /**
+     * L1'de bulunmayan anahtarı L2 Derin Drive Arşivinden arar (Read-Through) ve bulursa L1'e terfi ettirir!
+     */
+    function lookupDeep(nsName, key) {
+      if (!key) return undefined;
+      if (flat[nsName][key] !== undefined) return flat[nsName][key];
+      if (!l2 || nsName === 'snooze') return undefined;
+
+      var bid = l2BucketId(key);
+      var bucket = ensureL2Bucket(bid);
+      if (bucket && bucket[nsName] && bucket[nsName][key] !== undefined) {
+        var found = bucket[nsName][key];
+        l2Hits++;
+        // L1 sıcak belleğe geri yükle (Read-Through Promotion!)
+        flat[nsName][key] = found;
+        return found;
+      }
+      return undefined;
+    }
+
+    function serializeShardWithSpill(nsName, obj) {
+      var ser = JSON.stringify(obj);
+      if (utf8Bytes(ser) <= SHARD_MAX_UTF8_BYTES) return ser;
+
+      var keys = Object.keys(obj);
+      keys.sort(function (a, b) {
+        return extractRecency(nsName, obj[a]) - extractRecency(nsName, obj[b]);
+      });
+
+      var dropped = 0;
+      while (utf8Bytes(ser) > SHARD_MAX_UTF8_BYTES && dropped < keys.length - 5) {
+        var batch = Math.max(1, Math.floor((keys.length - dropped) * 0.18));
+        for (var i = 0; i < batch && dropped < keys.length - 5; i++) {
+          var evictKey = keys[dropped++];
+          // SİLMEK YERİNE L2 DERİN HAFIZAYA TAŞI (20x KAPASİTE SIRRI!)
+          spillToL2(nsName, evictKey, obj[evictKey]);
+          delete obj[evictKey];
+        }
+        ser = JSON.stringify(obj);
+      }
+      return ser;
     }
 
     function put(nsName, rawKey, value) {
@@ -2617,6 +2763,20 @@ var MK_MEMORY = (function () {
       dirty[sk] = true;
     }
 
+    /**
+     * Doğrudan L2 derin arşive toplu yazma (büyük veri göçleri / 300k kapasite testleri için).
+     */
+    function putDeep(nsName, rawKey, value) {
+      if (!rawKey) return;
+      var key = String(rawKey).toLowerCase().trim();
+      if (!key) return;
+      if (l2) {
+        spillToL2(nsName, key, value);
+      } else {
+        put(nsName, key, value);
+      }
+    }
+
     function del(nsName, rawKey) {
       if (!rawKey) return;
       var key = String(rawKey).toLowerCase().trim();
@@ -2626,28 +2786,35 @@ var MK_MEMORY = (function () {
         delete flat[nsName][key];
         dirty[sk] = true;
       }
+      if (l2) {
+        var bid = l2BucketId(key);
+        var b = ensureL2Bucket(bid);
+        if (b && b[nsName] && b[nsName][key] !== undefined) {
+          delete b[nsName][key];
+          l2Dirty[bid] = true;
+        }
+      }
     }
 
-    // ---- Yüksek Seviyeli O(1) Erişim API'si ----
+    // ---- Yüksek Seviyeli O(1) Erişim API'si (L1 + L2 Şeffaf Birleşik) ----
 
     function hasRepliedContact(email, baseEmail) {
-      return !!(flat.contacts[email] || (baseEmail && flat.contacts[baseEmail]));
+      return !!(lookupDeep('contacts', email) !== undefined ||
+                (baseEmail && baseEmail !== email && lookupDeep('contacts', baseEmail) !== undefined));
     }
 
     function addRepliedContact(email) {
       if (!email) return;
       var em = email.toLowerCase();
       put('contacts', em, todayDay());
-      // Yanıt verilen kişi Screener'da otomatik onaylı sayılır ve profilindeki reply sayısı artar
       if (flat.screener[em] !== 1) put('screener', em, 1);
-      var p = flat.profiles[em];
-      if (p) {
-        put('profiles', em, [p[0] || 0, (p[1] || 0) + 1, p[2] || 'PE', todayDay()]);
-      }
+      var p = lookupDeep('profiles', em);
+      if (p) put('profiles', em, [p[0] || 0, (p[1] || 0) + 1, p[2] || 'PE', todayDay()]);
     }
 
     function getLearnedCategory(email, baseEmail) {
-      var entry = flat.learned[email] || (baseEmail && flat.learned[baseEmail]);
+      var entry = lookupDeep('learned', email);
+      if (entry === undefined && baseEmail && baseEmail !== email) entry = lookupDeep('learned', baseEmail);
       if (!entry) return null;
       var code = Array.isArray(entry) ? entry[0] : entry;
       return MK_TAXONOMY.getIdFromCode(code) || (MK_TAXONOMY.CATEGORIES[code] ? code : null);
@@ -2660,10 +2827,8 @@ var MK_MEMORY = (function () {
       var day = todayDay();
       put('learned', em, [code, day]);
 
-      // Domain Terfisi: Kişisel sağlayıcı (gmail.com vb.) DEĞİLSE ve aynı domain 2+ kez aynı kategoriye
-      // düzeltildiyse domain bazlı hafızaya otomatik terfi eder!
       if (rootDomain && !MK_DOMAINS.PERSONAL_PROVIDERS[rootDomain]) {
-        var dom = flat.domains[rootDomain];
+        var dom = lookupDeep('domains', rootDomain);
         if (dom && dom[0] === code) {
           put('domains', rootDomain, [code, Math.min((dom[1] || 1) + 1, 99), day]);
         } else {
@@ -2674,17 +2839,14 @@ var MK_MEMORY = (function () {
 
     function getDomainPreference(rootDomain) {
       if (!rootDomain) return null;
-      var dom = flat.domains[rootDomain];
-      // En az 2 düzeltme onayı alan domain tercihi güçlü sinyal verir
+      var dom = lookupDeep('domains', rootDomain);
       if (!dom || (dom[1] || 0) < 2) return null;
-      return {
-        category: MK_TAXONOMY.getIdFromCode(dom[0]),
-        count: dom[1]
-      };
+      return { category: MK_TAXONOMY.getIdFromCode(dom[0]), count: dom[1] };
     }
 
     function getSenderProfile(email, baseEmail) {
-      var raw = flat.profiles[email] || (baseEmail && flat.profiles[baseEmail]);
+      var raw = lookupDeep('profiles', email);
+      if (raw === undefined && baseEmail && baseEmail !== email) raw = lookupDeep('profiles', baseEmail);
       if (!raw || !Array.isArray(raw)) return null;
       return {
         received: raw[0] || 0,
@@ -2697,19 +2859,18 @@ var MK_MEMORY = (function () {
     function recordIncoming(email, categoryId) {
       if (!email) return;
       var em = email.toLowerCase();
-      var prev = flat.profiles[em];
+      var prev = lookupDeep('profiles', em);
       var recv = prev ? ((prev[0] || 0) + 1) : 1;
       var rep = prev ? (prev[1] || 0) : (flat.contacts[em] ? 1 : 0);
-      var code = MK_TAXONOMY.getCode(categoryId);
-      put('profiles', em, [Math.min(recv, 9999), Math.min(rep, 9999), code, todayDay()]);
+      put('profiles', em, [Math.min(recv, 9999), Math.min(rep, 9999), MK_TAXONOMY.getCode(categoryId), todayDay()]);
     }
 
     function isBlackholed(email, baseEmail, domain, rootDomain) {
       return !!(
-        (email && flat.blackhole[email]) ||
-        (baseEmail && flat.blackhole[baseEmail]) ||
-        (domain && flat.blackhole[domain]) ||
-        (rootDomain && flat.blackhole[rootDomain])
+        (email && lookupDeep('blackhole', email) !== undefined) ||
+        (baseEmail && baseEmail !== email && lookupDeep('blackhole', baseEmail) !== undefined) ||
+        (domain && lookupDeep('blackhole', domain) !== undefined) ||
+        (rootDomain && rootDomain !== domain && lookupDeep('blackhole', rootDomain) !== undefined)
       );
     }
 
@@ -2724,9 +2885,13 @@ var MK_MEMORY = (function () {
     }
 
     function getScreenerStatus(email, baseEmail) {
-      if (email && flat.screener[email] !== undefined) return flat.screener[email];
-      if (baseEmail && flat.screener[baseEmail] !== undefined) return flat.screener[baseEmail];
-      return null; // null = bilinmeyen yeni gönderici, 1 = onaylı, 0 = engelli
+      var v = lookupDeep('screener', email);
+      if (v !== undefined) return v;
+      if (baseEmail && baseEmail !== email) {
+        var v2 = lookupDeep('screener', baseEmail);
+        if (v2 !== undefined) return v2;
+      }
+      return null;
     }
 
     function setScreenerStatus(email, approved) {
@@ -2734,37 +2899,26 @@ var MK_MEMORY = (function () {
       put('screener', email.toLowerCase(), approved ? 1 : 0);
     }
 
-    /**
-     * Sadece değişen (kirli) shard'ları TEK RPC ile PropertiesService'e yazar!
-     */
-    function flush() {
-      if (!props) return 0;
-      var toWrite = {};
-      var count = 0;
+    // ---- Auto-Snooze (Ertele-Yarın / Ertele-Haftaya) Depolama API'si ----
+    function scheduleSnooze(threadId, wakeEpochMs, wfType) {
+      if (!threadId) return;
+      put('snooze', String(threadId), [wakeEpochMs, wfType || 'SNOOZE_TOMORROW']);
+    }
 
-      for (var sk in dirty) {
-        var nsName = resolveNamespaceFromShardKey(sk);
-        if (!nsName) continue;
-        toWrite[sk] = serializeShardSafe(nsName, shards[sk] || {});
-        count++;
-      }
-
-      if (count === 0) return 0;
-
-      try {
-        if (typeof props.setProperties === 'function') {
-          props.setProperties(toWrite, false);
-        } else {
-          for (var k in toWrite) props.setProperty(k, toWrite[k]);
-        }
-      } catch (e) {
-        // Toplam 500 KB bütçesi dolduysa en eski profil shard'larını hafifletip tekrar dene
-        for (var k2 in toWrite) {
-          try { props.setProperty(k2, toWrite[k2]); } catch (err2) {}
+    function getDueSnoozes(nowMs) {
+      var now = nowMs || Date.now();
+      var due = [];
+      for (var tid in flat.snooze) {
+        var val = flat.snooze[tid];
+        if (Array.isArray(val) && val[0] <= now) {
+          due.push({ threadId: tid, wakeAt: val[0], wfType: val[1] });
         }
       }
-      dirty = Object.create(null);
-      return count;
+      return due;
+    }
+
+    function clearSnooze(threadId) {
+      del('snooze', String(threadId));
     }
 
     function resolveNamespaceFromShardKey(sk) {
@@ -2774,16 +2928,82 @@ var MK_MEMORY = (function () {
       return null;
     }
 
+    /**
+     * L1 kirli shard'ları (taşanları otomatik L2'ye aktararak!) tek RPC ile yazar,
+     * ardından sadece değişen L2 Drive kovalarını kaydeder.
+     */
+    function flush() {
+      var l1Flushed = 0;
+      if (props) {
+        var toWrite = {};
+        for (var sk in dirty) {
+          var nsName = resolveNamespaceFromShardKey(sk);
+          if (!nsName) continue;
+          toWrite[sk] = serializeShardWithSpill(nsName, shards[sk] || {});
+          l1Flushed++;
+        }
+        if (l1Flushed > 0) {
+          try {
+            if (typeof props.setProperties === 'function') {
+              props.setProperties(toWrite, false);
+            } else {
+              for (var k in toWrite) props.setProperty(k, toWrite[k]);
+            }
+          } catch (e) {
+            for (var k2 in toWrite) {
+              try { props.setProperty(k2, toWrite[k2]); } catch (err2) {}
+            }
+          }
+        }
+        dirty = Object.create(null);
+      }
+
+      var l2Flushed = 0;
+      if (l2) {
+        for (var bid in l2Dirty) {
+          if (l2.writeBucket(Number(bid), l2Cache[bid] || {})) {
+            l2Flushed++;
+          }
+        }
+        l2Dirty = Object.create(null);
+      }
+
+      return l1Flushed + l2Flushed;
+    }
+
     function getStats() {
       var activeShards = 0;
-      var totalBytes = 0;
+      var l1Bytes = 0;
       for (var sk in shards) {
         var keys = Object.keys(shards[sk]);
         if (keys.length > 0) {
           activeShards++;
-          totalBytes += utf8Bytes(JSON.stringify(shards[sk]));
+          l1Bytes += utf8Bytes(JSON.stringify(shards[sk]));
         }
       }
+
+      var l2Records = 0;
+      var l2BucketsActive = 0;
+      for (var bid in l2Cache) {
+        var b = l2Cache[bid];
+        if (!b) continue;
+        var hasAny = false;
+        for (var ns in b) {
+          var c = Object.keys(b[ns] || {}).length;
+          if (c > 0) { l2Records += c; hasAny = true; }
+        }
+        if (hasAny) l2BucketsActive++;
+      }
+
+      var l1Total =
+        Object.keys(flat.contacts).length +
+        Object.keys(flat.learned).length +
+        Object.keys(flat.domains).length +
+        Object.keys(flat.profiles).length +
+        Object.keys(flat.blackhole).length +
+        Object.keys(flat.screener).length +
+        Object.keys(flat.snooze).length;
+
       return {
         contacts: Object.keys(flat.contacts).length,
         learned: Object.keys(flat.learned).length,
@@ -2791,31 +3011,41 @@ var MK_MEMORY = (function () {
         profiles: Object.keys(flat.profiles).length,
         blackhole: Object.keys(flat.blackhole).length,
         screener: Object.keys(flat.screener).length,
-        totalRecords:
-          Object.keys(flat.contacts).length +
-          Object.keys(flat.learned).length +
-          Object.keys(flat.domains).length +
-          Object.keys(flat.profiles).length +
-          Object.keys(flat.blackhole).length +
-          Object.keys(flat.screener).length,
+        snooze: Object.keys(flat.snooze).length,
+        l1Records: l1Total,
+        l2RecordsLoaded: l2Records,
+        l2Enabled: !!l2,
+        l2BucketsActive: l2BucketsActive,
+        l2SpilledCount: l2SpilledCount,
+        l2Hits: l2Hits,
+        totalRecords: l1Total + l2Records,
         activeShards: activeShards,
         maxShards: 54,
-        usedKb: Number((totalBytes / 1024).toFixed(1)),
+        maxCapacityEstimate: l2 ? 300000 : 15000,
+        usedKb: Number((l1Bytes / 1024).toFixed(1)),
         budgetKb: 500
       };
     }
 
     function exportSnapshot() {
-      return {
-        version: '3.0.0',
-        exportedAt: new Date().toISOString(),
-        contacts: flat.contacts,
-        learned: flat.learned,
-        domains: flat.domains,
-        profiles: flat.profiles,
-        blackhole: flat.blackhole,
-        screener: flat.screener
-      };
+      var merged = {};
+      for (var ns in NAMESPACES) merged[ns] = Object.assign({}, flat[ns]);
+      if (l2) {
+        var bids = l2.listBucketIds();
+        for (var i = 0; i < bids.length; i++) {
+          var b = ensureL2Bucket(bids[i]);
+          if (!b) continue;
+          for (var ns2 in b) {
+            if (!merged[ns2]) merged[ns2] = {};
+            for (var k in b[ns2]) {
+              if (merged[ns2][k] === undefined) merged[ns2][k] = b[ns2][k];
+            }
+          }
+        }
+      }
+      merged.version = '4.0.0';
+      merged.exportedAt = new Date().toISOString();
+      return merged;
     }
 
     function importSnapshot(snap) {
@@ -2846,6 +3076,10 @@ var MK_MEMORY = (function () {
       removeBlackhole: removeBlackhole,
       getScreenerStatus: getScreenerStatus,
       setScreenerStatus: setScreenerStatus,
+      scheduleSnooze: scheduleSnooze,
+      getDueSnoozes: getDueSnoozes,
+      clearSnooze: clearSnooze,
+      putDeep: putDeep,
       flush: flush,
       getStats: getStats,
       exportSnapshot: exportSnapshot,
@@ -2856,6 +3090,7 @@ var MK_MEMORY = (function () {
   return {
     NAMESPACES: NAMESPACES,
     SHARD_MAX_UTF8_BYTES: SHARD_MAX_UTF8_BYTES,
+    L2_BUCKET_COUNT: L2_BUCKET_COUNT,
     fnv1a: fnv1a,
     utf8Bytes: utf8Bytes,
     openSession: openSession
@@ -2918,6 +3153,13 @@ var MK_ENGINE = (function () {
       scores: scores,
       reasons: [],
       matchedPatterns: Object.create(null),
+      extracted: {
+        otp: null,
+        pnr: null,
+        tracking: null,
+        amount: null,
+        hasImportantAttachment: false
+      },
       flags: {
         isBulk: false,
         isAutomated: false,
@@ -3126,7 +3368,8 @@ var MK_ENGINE = (function () {
         listContains(MK_CONFIG.IGNORE_DOMAINS, addr.rootDomain)) {
       return {
         ignored: true, category: null, label: null, secondaryCategory: null, secondaryLabel: null,
-        workflowLabel: null, score: 0, margin: 0, stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
+        workflowLabel: null, score: 0, margin: 0, confidence: 100, urgency: 'LOW', extracted: state.extracted,
+        stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl, actionOverride: null,
         reasons: ['L0:Yoksayma-Listesi (' + addr.email + ')'],
         scores: state.scores, durationMs: nowMs() - t0, _state: state, _addr: addr, _ctx: ctx
@@ -3140,7 +3383,8 @@ var MK_ENGINE = (function () {
         label: MK_TAXONOMY.getWorkflowLabelName('BLACKHOLE'),
         secondaryCategory: null, secondaryLabel: null,
         workflowLabel: 'BLACKHOLE',
-        score: 999, margin: 999, stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
+        score: 999, margin: 999, confidence: 100, urgency: 'LOW', extracted: state.extracted,
+        stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl,
         actionOverride: { archive: true, markRead: true, star: false },
         reasons: ['L0:Kara-Delik-Susturuldu (' + addr.email + ')'],
@@ -3154,7 +3398,8 @@ var MK_ENGINE = (function () {
         ignored: false, category: customHit.category,
         label: MK_TAXONOMY.getFullLabelName(customHit.category),
         secondaryCategory: null, secondaryLabel: null, workflowLabel: null,
-        score: 999, margin: 999, stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
+        score: 999, margin: 999, confidence: 100, urgency: computeUrgency(customHit.category), extracted: state.extracted,
+        stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl,
         actionOverride: { archive: customHit.archive, markRead: customHit.markRead, star: customHit.star },
         reasons: ['L0:Ozel-Kural (' + (customHit.name || customHit.category) + ')'],
@@ -3171,7 +3416,8 @@ var MK_ENGINE = (function () {
         ignored: false, category: pinnedCat,
         label: MK_TAXONOMY.getFullLabelName(pinnedCat),
         secondaryCategory: null, secondaryLabel: null, workflowLabel: null,
-        score: 999, margin: 999, stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
+        score: 999, margin: 999, confidence: 100, urgency: computeUrgency(pinnedCat), extracted: state.extracted,
+        stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl, actionOverride: null,
         reasons: ['L0:Sabitlenmis-Kural (' + addr.email + ' -> ' + pinnedCat + ')'],
         scores: state.scores, durationMs: nowMs() - t0, _state: state, _addr: addr, _ctx: ctx
@@ -3228,10 +3474,15 @@ var MK_ENGINE = (function () {
         }
       }
 
-      // 1b. Punycode IDN Homograph saldırısı (xn--...)
+      // 1b. Punycode IDN Homograph saldırısı (xn--...) + Kiril/Yunan karışık alfabe taklidi!
       if (addr.domain && addr.domain.indexOf('xn--') !== -1) {
         state.flags.hasPhishingSignal = true;
         addScore(state, 'PHISHING_SUSPECT', 62, 'L1:Punycode-Homograph(' + addr.rootDomain + ')');
+      }
+      if (MK_AC.hasMixedScriptHomoglyph(addr.displayName) || MK_AC.hasMixedScriptHomoglyph(email.subject || '')) {
+        state.flags.hasPhishingSignal = true;
+        addScore(state, 'PHISHING_SUSPECT', 78, 'L1:Kiril-Yunan-Homoglif-Saldirisi');
+        addScore(state, 'PERSONAL', -80, 'L1:Homoglif-Kisisel-Cezasi');
       }
 
       // 1c. Domain Marka Taklidi / Typosquat Kalkanı (BLINDSPOT #7 FIX: garanti-bbva-destek.com!)
@@ -3506,8 +3757,15 @@ var MK_ENGINE = (function () {
       addScore(state, 'PERSONAL', -65, 'L4:Soguk-Satis-Kisisel-Engeli');
     }
 
+    // %100 Erken Çıkış Kişisel Metin Sinyali: Gövde indirmeden temiz kısa insan snippet'ini tanı!
+    if (!state.flags.isBulk && !state.flags.isAutomated && !state.flags.isKnownBrand &&
+        !state.flags.hasPhishingSignal && state.scores.COLD_OUTREACH < 30 &&
+        state.scores.PERSONAL >= 18 && normSnippet.length >= 6 && normSnippet.length <= 360) {
+      addScore(state, 'PERSONAL', 24, 'L4:Temiz-Insan-Ozeti');
+    }
+
     // =========================================================================
-    // KATMAN 6 (İLK KARAR) + ERKEN ÇIKIŞ & HEY.COM SCREENER DEĞERLENDİRMESİ
+    // KATMAN 6 (İLK KARAR) + %100 ERKEN ÇIKIŞ, ACİLİYET & GÜVEN SKORU
     // =========================================================================
     var decision = resolveDecision(state, ctx, addr);
     var needsBody = shouldInspectBody(state, decision);
@@ -3523,6 +3781,9 @@ var MK_ENGINE = (function () {
       workflowLabel: decision.workflowLabel || null,
       score: decision.score,
       margin: decision.margin,
+      confidence: computeConfidence(decision),
+      urgency: computeUrgency(decision.category),
+      extracted: state.extracted,
       stoppedAtLayer: 4,
       earlyExit: !needsBody,
       needsBodyInspection: needsBody,
@@ -3578,32 +3839,39 @@ var MK_ENGINE = (function () {
       }
 
       if (ar.calendarExts[ext] || mime.indexOf('text/calendar') !== -1) {
+        state.extracted.hasImportantAttachment = true;
         addScore(state, 'WORK_MEETINGS', 70, 'L3:Takvim-Eki(.ics)');
         state.flags.hasIntentKeyword.WORK_MEETINGS = true;
         continue;
       }
 
       if (ar.passExts[ext] || mime.indexOf('pkpass') !== -1) {
+        state.extracted.hasImportantAttachment = true;
         addScore(state, 'TRAVEL_FLIGHTS', 62, 'L3:Wallet-Bilet-Eki(.pkpass)');
         state.flags.hasIntentKeyword.TRAVEL_FLIGHTS = true;
         continue;
       }
 
       if ((ext === '.pdf' || ext === '.xml') && ar.invoiceFilenameRx.test(normName)) {
+        state.extracted.hasImportantAttachment = true;
         addScore(state, 'INVOICES_RECEIPTS', 58, 'L3:Fatura-Eki(' + rawName.substring(0, 28) + ')');
         state.flags.hasIntentKeyword.INVOICES_RECEIPTS = true;
         continue;
       }
 
       if (ext === '.pdf' && ar.ticketFilenameRx.test(normName)) {
+        state.extracted.hasImportantAttachment = true;
         addScore(state, 'TRAVEL_FLIGHTS', 54, 'L3:Bilet-Eki(' + rawName.substring(0, 28) + ')');
         state.flags.hasIntentKeyword.TRAVEL_FLIGHTS = true;
         continue;
       }
 
-      if (ar.officeExts[ext] && !state.flags.isBulk && !state.flags.isAutomated) {
-        addScore(state, 'WORK_MEETINGS', 24, 'L3:Ofis-Dokumani(' + ext + ')');
-        addScore(state, 'PERSONAL', 16, 'L3:Dokuman-Eki');
+      if (ext === '.pdf' || ar.officeExts[ext]) {
+        state.extracted.hasImportantAttachment = true;
+        if (ar.officeExts[ext] && !state.flags.isBulk && !state.flags.isAutomated) {
+          addScore(state, 'WORK_MEETINGS', 24, 'L3:Ofis-Dokumani(' + ext + ')');
+          addScore(state, 'PERSONAL', 16, 'L3:Dokuman-Eki');
+        }
       }
     }
   }
@@ -3621,11 +3889,14 @@ var MK_ENGINE = (function () {
     var addr = initialResult._addr;
     var ctx = initialResult._ctx || {};
 
-    // BLINDSPOT #2 FIX: Alıntılanan eski yanıt zincirini kes, sadece GÜNCEL mesajı incele!
+    // BLINDSPOT #2 + ROUND-5 FIX: Alıntıyı temizle; plainBody boşsa HTML'den metin çıkar!
     var rawPlain = String(plainBody || '');
+    var html = String(htmlBody || '');
+    if (!rawPlain.trim() && html) {
+      rawPlain = MK_AC.stripHtmlTags(html.length > 16000 ? html.substring(0, 16000) : html);
+    }
     var cleanPlain = state.flags.isReplyThread ? stripQuotedText(rawPlain) : rawPlain;
     if (!cleanPlain && rawPlain) cleanPlain = rawPlain.substring(0, 400);
-    var html = String(htmlBody || '');
 
     var plainHead = cleanPlain.length > 4096 ? cleanPlain.substring(0, 4096) : cleanPlain;
     var plainTail = cleanPlain.length > 1500 ? cleanPlain.substring(cleanPlain.length - 1500) : cleanPlain;
@@ -3708,6 +3979,9 @@ var MK_ENGINE = (function () {
       workflowLabel: finalDecision.workflowLabel || null,
       score: finalDecision.score,
       margin: finalDecision.margin,
+      confidence: computeConfidence(finalDecision),
+      urgency: computeUrgency(finalDecision.category),
+      extracted: state.extracted,
       stoppedAtLayer: 5,
       earlyExit: false,
       needsBodyInspection: false,
@@ -3750,10 +4024,14 @@ var MK_ENGINE = (function () {
   function applyMicroRegexes(state, normText, layerTag, addr, normSubject) {
     var rx = MK_PATTERNS.MICRO_REGEXES;
 
-    if (!state.matchedPatterns['RX_OTP'] && rx.otpCode.test(normText)) {
-      state.matchedPatterns['RX_OTP'] = true;
-      addScore(state, 'SECURITY_OTP', 70, layerTag + ':OTP-Kod-Kalibi');
-      state.flags.hasIntentKeyword.SECURITY_OTP = true;
+    if (!state.matchedPatterns['RX_OTP']) {
+      var otpM = rx.otpCode.exec(normText);
+      if (otpM) {
+        state.matchedPatterns['RX_OTP'] = true;
+        state.extracted.otp = otpM[1] || otpM[2] || null;
+        addScore(state, 'SECURITY_OTP', 70, layerTag + ':OTP-Kod-Kalibi');
+        state.flags.hasIntentKeyword.SECURITY_OTP = true;
+      }
     }
 
     if (!state.matchedPatterns['RX_DISC'] && rx.discountPercent.test(normText)) {
@@ -3768,16 +4046,26 @@ var MK_ENGINE = (function () {
       state.flags.hasIntentKeyword.FINANCE_BANK = true;
     }
 
-    if (!state.matchedPatterns['RX_PNR'] && rx.pnrCode.test(normText)) {
-      state.matchedPatterns['RX_PNR'] = true;
-      addScore(state, 'TRAVEL_FLIGHTS', 66, layerTag + ':PNR-Kalibi');
-      state.flags.hasIntentKeyword.TRAVEL_FLIGHTS = true;
+    if (!state.matchedPatterns['RX_PNR']) {
+      var pnrM = rx.pnrCode.exec(normText);
+      if (pnrM) {
+        state.matchedPatterns['RX_PNR'] = true;
+        var pnrParts = pnrM[0].split(/[:#\-\s]+/);
+        state.extracted.pnr = pnrParts[pnrParts.length - 1].toUpperCase();
+        addScore(state, 'TRAVEL_FLIGHTS', 66, layerTag + ':PNR-Kalibi');
+        state.flags.hasIntentKeyword.TRAVEL_FLIGHTS = true;
+      }
     }
 
-    if (!state.matchedPatterns['RX_TRACK'] && rx.trackingCode.test(normText)) {
-      state.matchedPatterns['RX_TRACK'] = true;
-      addScore(state, 'CARGO_TRACKING', 66, layerTag + ':Kargo-Takip-Kalibi');
-      state.flags.hasIntentKeyword.CARGO_TRACKING = true;
+    if (!state.matchedPatterns['RX_TRACK']) {
+      var trkM = rx.trackingCode.exec(normText);
+      if (trkM) {
+        state.matchedPatterns['RX_TRACK'] = true;
+        var trkParts = trkM[0].split(/[:#\-\s]+/);
+        state.extracted.tracking = trkParts[trkParts.length - 1].toUpperCase();
+        addScore(state, 'CARGO_TRACKING', 66, layerTag + ':Kargo-Takip-Kalibi');
+        state.flags.hasIntentKeyword.CARGO_TRACKING = true;
+      }
     }
 
     if (!state.matchedPatterns['RX_TICKET'] && rx.ticketNumber.test(normText)) {
@@ -3786,21 +4074,24 @@ var MK_ENGINE = (function () {
       state.flags.hasIntentKeyword.SUPPORT_TICKETS = true;
     }
 
-    // Bağımsız bülten sayı kalıbı (#14, Sayı 42) — sadece bülten ipucu varsa
     if (normSubject && !state.matchedPatterns['RX_ISSUE'] && state.scores.NEWS_NEWSLETTER >= 24 && rx.issueNumber.test(normSubject)) {
       state.matchedPatterns['RX_ISSUE'] = true;
       addScore(state, 'NEWS_NEWSLETTER', 28, layerTag + ':Bulten-Sayi-No');
       state.flags.hasIntentKeyword.NEWS_NEWSLETTER = true;
     }
 
-    if (!state.matchedPatterns['RX_CURR'] && rx.currencyAmount.test(normText)) {
-      if (state.scores.PROMOTIONS < 40) {
-        if (state.scores.INVOICES_RECEIPTS > 0) {
-          state.matchedPatterns['RX_CURR'] = true;
-          addScore(state, 'INVOICES_RECEIPTS', 18, layerTag + ':Para-Tutari');
-        } else if (state.scores.FINANCE_BANK > 0) {
-          state.matchedPatterns['RX_CURR'] = true;
-          addScore(state, 'FINANCE_BANK', 18, layerTag + ':Para-Tutari');
+    if (!state.matchedPatterns['RX_CURR']) {
+      var currM = rx.currencyAmount.exec(normText);
+      if (currM) {
+        state.extracted.amount = currM[0].trim().toUpperCase();
+        if (state.scores.PROMOTIONS < 40) {
+          if (state.scores.INVOICES_RECEIPTS > 0) {
+            state.matchedPatterns['RX_CURR'] = true;
+            addScore(state, 'INVOICES_RECEIPTS', 18, layerTag + ':Para-Tutari');
+          } else if (state.scores.FINANCE_BANK > 0) {
+            state.matchedPatterns['RX_CURR'] = true;
+            addScore(state, 'FINANCE_BANK', 18, layerTag + ':Para-Tutari');
+          }
         }
       }
     }
@@ -3811,7 +4102,25 @@ var MK_ENGINE = (function () {
     }
   }
 
+  function computeConfidence(decision) {
+    if (!decision || decision.score <= 0) return 50;
+    if (decision.score >= 900) return 100;
+    var base = Math.min(99, Math.round(45 + Math.min(decision.score, 120) * 0.35 + Math.min(Math.max(decision.margin, 0), 60) * 0.25));
+    return Math.max(50, Math.min(99, base));
+  }
+
+  function computeUrgency(catId) {
+    if (catId === 'PHISHING_SUSPECT' || catId === 'SECURITY_OTP' || catId === 'VIP_PRIORITY') return 'CRITICAL';
+    if (catId === 'GOVERNMENT' || catId === 'HEALTH_MEDICAL' || catId === 'FINANCE_BANK' ||
+        catId === 'INVOICES_RECEIPTS' || catId === 'TRAVEL_FLIGHTS' || catId === 'CARGO_TRACKING') return 'HIGH';
+    if (catId === 'PERSONAL' || catId === 'WORK_MEETINGS' || catId === 'JOBS_CAREER' ||
+        catId === 'DEV_TECH' || catId === 'SUPPORT_TICKETS' || catId === 'FOOD_DELIVERY') return 'NORMAL';
+    return 'LOW';
+  }
+
   function shouldInspectBody(state, decision) {
+    // %100 ERKEN ÇIKIŞ MODU: Gövde indirmeyi tamamen kapatıp tüm kararları metadata + snippet + hafızayla bitir!
+    if (MK_CONFIG.STRICT_EARLY_EXIT) return false;
     if (decision.category === 'VIP_PRIORITY' && !state.flags.hasPhishingSignal) return false;
     if (decision.category === 'PHISHING_SUSPECT' && decision.score >= 70) return false;
     if (decision.category === 'SECURITY_OTP' && decision.score >= 65) return false;
@@ -3994,7 +4303,7 @@ var MK_GMAIL = (function () {
   var PROP_CONTACTS_TS = 'MK_CONTACTS_UPDATED_AT';
   var PROP_STATS = 'MK_STATS_JSON';
   var PROP_DAILY_STATS = 'MK_DAILY_STATS_JSON';
-  var CACHE_LABELS_KEY = 'MK_LABEL_MAP_V3';
+  var CACHE_LABELS_KEY = 'MK_LABEL_MAP_V4';
 
   var cachedSelfEmail = null;
 
@@ -4033,14 +4342,15 @@ var MK_GMAIL = (function () {
   }
 
   /**
-   * Tüm 28 kategori + 3 iş akışı etiketini (Kara Delik, İlk Kez Yazan, Yanıt Bekleyen) oluşturur ve önbellekler.
+   * Tüm 28 kategori + 6 iş akışı etiketini + renkli üst klasörü oluşturur,
+   * syncColors=true iken mevcut renksiz/eski renkli etiketleri Gmail API patch() ile anında renklendirir!
    */
-  function ensureAllLabels(forceRefresh) {
-    var result = { byName: Object.create(null), byId: Object.create(null), ourLabelIds: Object.create(null) };
+  function ensureAllLabels(forceRefresh, syncColors) {
+    var result = { byName: Object.create(null), byId: Object.create(null), ourLabelIds: Object.create(null), patchedColors: 0 };
 
     if (hasAdvancedApi()) {
       var cache = getCache();
-      if (!forceRefresh && cache) {
+      if (!forceRefresh && !syncColors && cache) {
         try {
           var cachedJson = cache.get(CACHE_LABELS_KEY);
           if (cachedJson) {
@@ -4052,25 +4362,14 @@ var MK_GMAIL = (function () {
 
       var existingResp = Gmail.Users.Labels.list('me');
       var existing = (existingResp && existingResp.labels) ? existingResp.labels : [];
+      var existingColorByName = Object.create(null);
       for (var i = 0; i < existing.length; i++) {
         result.byName[existing[i].name] = existing[i].id;
         result.byId[existing[i].id] = existing[i].name;
+        if (existing[i].color) existingColorByName[existing[i].name] = existing[i].color;
       }
 
-      var activePrefix = MK_TAXONOMY.getActivePrefix();
-      if (activePrefix && !result.byName[activePrefix]) {
-        try {
-          var parentLbl = Gmail.Users.Labels.create({
-            name: activePrefix,
-            labelListVisibility: 'labelShow',
-            messageListVisibility: 'show'
-          }, 'me');
-          result.byName[activePrefix] = parentLbl.id;
-          result.byId[parentLbl.id] = activePrefix;
-        } catch (e) {}
-      }
-
-      function createApiLabelIfMissing(fullName, colorObj, markAsOursId) {
+      function createOrColorApiLabel(fullName, colorObj, markAsOursId) {
         if (!result.byName[fullName]) {
           var payload = {
             name: fullName,
@@ -4088,24 +4387,37 @@ var MK_GMAIL = (function () {
             result.byName[fullName] = fb.id;
             result.byId[fb.id] = fullName;
           }
+        } else if (syncColors && colorObj && Gmail.Users.Labels.patch) {
+          var cur = existingColorByName[fullName];
+          var needsPatch = !cur || cur.backgroundColor !== colorObj.backgroundColor || cur.textColor !== colorObj.textColor;
+          if (needsPatch) {
+            try {
+              Gmail.Users.Labels.patch({ color: colorObj }, 'me', result.byName[fullName]);
+              result.patchedColors++;
+            } catch (errPatch) {}
+          }
         }
         if (markAsOursId && result.byName[fullName]) {
           result.ourLabelIds[result.byName[fullName]] = markAsOursId;
         }
       }
 
+      var activePrefix = MK_TAXONOMY.getActivePrefix();
+      if (activePrefix) {
+        createOrColorApiLabel(activePrefix, MK_TAXONOMY.PARENT_COLOR, null);
+      }
+
       for (var j = 0; j < MK_TAXONOMY.IDS.length; j++) {
         var catId = MK_TAXONOMY.IDS[j];
         var cat = MK_TAXONOMY.CATEGORIES[catId];
-        createApiLabelIfMissing(MK_TAXONOMY.getFullLabelName(catId), cat.color, catId);
+        createOrColorApiLabel(MK_TAXONOMY.getFullLabelName(catId), cat.color, catId);
       }
 
       for (var w = 0; w < MK_TAXONOMY.WORKFLOW_IDS.length; w++) {
         var wfId = MK_TAXONOMY.WORKFLOW_IDS[w];
         var wf = MK_TAXONOMY.WORKFLOW_LABELS[wfId];
-        // BLACKHOLE ve SCREENER bizim etiketlerimiz sayılır; AWAITING_REPLY ayrı bir takip etiketidir
         var markId = (wfId === 'BLACKHOLE' || wfId === 'SCREENER') ? wfId : null;
-        createApiLabelIfMissing(MK_TAXONOMY.getWorkflowLabelName(wfId), wf.color, markId);
+        createOrColorApiLabel(MK_TAXONOMY.getWorkflowLabelName(wfId), wf.color, markId);
       }
 
       if (cache) {
@@ -4392,6 +4704,12 @@ var MK_GMAIL = (function () {
       addLabelIds.push(labelRegistry.byName[decision.secondaryLabel]);
     }
 
+    // Paper Trail: Önemli ek dosyası (.pdf/.docx/.xlsx/.ics/.pkpass) varsa "Ek Dosyalı" çapraz etiketi ekle
+    if (MK_CONFIG.TAG_IMPORTANT_ATTACHMENTS && decision.extracted && decision.extracted.hasImportantAttachment) {
+      var attName = MK_TAXONOMY.getWorkflowLabelName('HAS_ATTACHMENT');
+      if (attName && labelRegistry.byName[attName]) addLabelIds.push(labelRegistry.byName[attName]);
+    }
+
     var baseAct = MK_CONFIG.CATEGORY_ACTIONS[decision.category] || {};
     var ov = decision.actionOverride || {};
     var doArchive = ov.archive !== undefined ? ov.archive : baseAct.archive;
@@ -4650,6 +4968,79 @@ var MK_GMAIL = (function () {
     return { tagged: tagged, cleared: cleared };
   }
 
+  /**
+   * Auto-Snooze (SaneTomorrow & SaneNextWeek):
+   * 1) "Ertele-Yarın" veya "Ertele-Haftaya" etiketli gelen kutusu yazışmalarını önce hafızaya yazar
+   *    (Write-Ahead Persistence!), ardından gelen kutusundan arşivler.
+   * 2) Vakti gelen ertelenmiş yazışmaları OKUNMAMIŞ olarak gelen kutusuna geri getirir ve etiketi siler!
+   */
+  function processSnoozeWorkflow(memorySession, nowMsOverride) {
+    if (!MK_CONFIG.SNOOZE_ENABLED) return { snoozed: 0, woken: 0 };
+    var mem = memorySession || MK_MEMORY.openSession();
+    var nowMs = nowMsOverride || Date.now();
+    var wakeHour = MK_CONFIG.SNOOZE_WAKE_HOUR !== undefined ? MK_CONFIG.SNOOZE_WAKE_HOUR : 8;
+    var snoozed = 0;
+    var woken = 0;
+
+    var specs = [
+      { wfId: 'SNOOZE_TOMORROW', days: 1 },
+      { wfId: 'SNOOZE_NEXT_WEEK', days: 7 }
+    ];
+
+    try {
+      // A) Yeni ertelenenleri kaydet (önce hafıza flush, sonra arşiv!)
+      var toArchive = [];
+      for (var s = 0; s < specs.length; s++) {
+        var lblName = MK_TAXONOMY.getWorkflowLabelName(specs[s].wfId);
+        var threads = GmailApp.search('in:inbox label:"' + lblName + '"', 0, 30);
+        for (var i = 0; i < threads.length; i++) {
+          var wakeDate = new Date(nowMs + specs[s].days * 86400000);
+          wakeDate.setHours(wakeHour, 0, 0, 0);
+          mem.scheduleSnooze(threads[i].getId(), wakeDate.getTime(), specs[s].wfId);
+          toArchive.push(threads[i]);
+          snoozed++;
+        }
+      }
+      if (snoozed > 0) {
+        mem.flush(); // Write-Ahead: çökme olsa bile uyanma zamanı kaydedildi!
+        for (var a = 0; a < toArchive.length; a++) {
+          if (!MK_CONFIG.DRY_RUN) toArchive[a].moveToArchive();
+        }
+      }
+
+      // B) Vakti gelenleri uyandır ve gelen kutusuna okunmamış olarak geri koy!
+      var due = mem.getDueSnoozes(nowMs);
+      for (var d = 0; d < due.length; d++) {
+        try {
+          var th = GmailApp.getThreadById(due[d].threadId);
+          if (th && !MK_CONFIG.DRY_RUN) {
+            var wfName = MK_TAXONOMY.getWorkflowLabelName(due[d].wfType);
+            var wfLbl = wfName ? GmailApp.getUserLabelByName(wfName) : null;
+            if (wfLbl) th.removeLabel(wfLbl);
+            th.moveToInbox();
+            th.markUnread();
+          }
+          mem.clearSnooze(due[d].threadId);
+          woken++;
+        } catch (errWake) {
+          mem.clearSnooze(due[d].threadId);
+        }
+      }
+      if (woken > 0) mem.flush();
+    } catch (e) {
+      Logger.log('MailKatman Erteleme (Snooze) Hatası: ' + e.message);
+    }
+    return { snoozed: snoozed, woken: woken };
+  }
+
+  /**
+   * Gmail API geçici kota / hız sınırı (429 / 5xx) hatası mı kontrol eder (ROUND-5 FIX!).
+   */
+  function isTransientApiError(err) {
+    var msg = String((err && err.message) || err || '').toLowerCase();
+    return /(?:429|500|502|503|504|rate|limit|quota|timed out|unavailable|backend error|try again)/.test(msg);
+  }
+
   // ===========================================================================
   // GOOGLE DRIVE SINIRSIZ HAFIZA YEDEKLEME & GERİ YÜKLEME
   // ===========================================================================
@@ -4799,6 +5190,8 @@ var MK_GMAIL = (function () {
     refreshRepliedContacts: refreshRepliedContacts,
     ensureContactsFresh: ensureContactsFresh,
     processBlackholeLabel: processBlackholeLabel,
+    processSnoozeWorkflow: processSnoozeWorkflow,
+    isTransientApiError: isTransientApiError,
     learnFromUserCorrections: learnFromUserCorrections,
     syncAwaitingReplies: syncAwaitingReplies,
     backupMemoryToDrive: backupMemoryToDrive,
@@ -4846,9 +5239,9 @@ function kurulumYap() {
   Logger.log('=== MailKatman v3.0 Kurulumu Başlıyor ===');
   Logger.log('Aktif Adaptör: ' + mod);
 
-  MK_GMAIL.ensureAllLabels(true);
-  Logger.log('1/4 -> ' + MK_TAXONOMY.IDS.length + ' kategori + ' + MK_TAXONOMY.WORKFLOW_IDS.length +
-             ' iş akışı etiketi (' + MK_TAXONOMY.getActivePrefix() + '/*) hazırlandı.');
+  MK_GMAIL.ensureAllLabels(true, true);
+  Logger.log('1/4 -> ' + MK_TAXONOMY.IDS.length + ' renkli kategori + ' + MK_TAXONOMY.WORKFLOW_IDS.length +
+             ' renkli iş akışı etiketi (' + MK_TAXONOMY.getActivePrefix() + '/*) hazırlandı.');
 
   var mem = MK_MEMORY.openSession();
   var added = MK_GMAIL.refreshRepliedContacts(mem);
@@ -4887,6 +5280,15 @@ function mailleriAyir() {
     } else {
       runFallbackWorker(runStart, MK_CONFIG.MAX_MESSAGES_PER_RUN, 'in:inbox newer_than:2d');
     }
+    // Saatlik hafif Snooze kontrolü (Ertele-Yarın mailleri tam sabah 08:00'de uyansın!)
+    if (MK_CONFIG.SNOOZE_ENABLED) {
+      var props = PropertiesService.getScriptProperties();
+      var lastSn = Number(props.getProperty('MK_LAST_SNOOZE_CHK') || '0');
+      if ((Date.now() - lastSn) > 3600000) {
+        props.setProperty('MK_LAST_SNOOZE_CHK', String(Date.now()));
+        MK_GMAIL.processSnoozeWorkflow();
+      }
+    }
   } finally {
     lock.releaseLock();
   }
@@ -4897,6 +5299,12 @@ function gunlukBakimYap() {
   if (MK_CONFIG.BLACKHOLE_ENABLED) {
     var bh = MK_GMAIL.processBlackholeLabel(mem);
     if (bh > 0) Logger.log('MailKatman Bakım: ' + bh + ' gönderici Kara Delik hafızasına eklendi.');
+  }
+  if (MK_CONFIG.SNOOZE_ENABLED) {
+    var sn = MK_GMAIL.processSnoozeWorkflow(mem);
+    if (sn.snoozed > 0 || sn.woken > 0) {
+      Logger.log('MailKatman Erteleme: ' + sn.snoozed + ' ertelendi, ' + sn.woken + ' uyandırıldı.');
+    }
   }
   if (MK_CONFIG.LEARN_FROM_USER_CORRECTIONS) {
     var learned = MK_GMAIL.learnFromUserCorrections(mem);
@@ -4914,6 +5322,22 @@ function gunlukBakimYap() {
   if (MK_CONFIG.DAILY_DIGEST_ENABLED) {
     gunlukOzetGonder();
   }
+}
+
+/**
+ * TÜM KATMAN VE KATEGORİ RENKLERİNİ ANINDA GÜNCELLE:
+ * Önceden renksiz açılmış veya rengi değişmiş tüm Katman/* etiketlerine resmi Gmail renklerini uygular.
+ */
+function renkleriGuncelle() {
+  MK_GMAIL.invalidateLabelCache();
+  var reg = MK_GMAIL.ensureAllLabels(true, true);
+  Logger.log('MailKatman Renkler: Tüm ' + (MK_TAXONOMY.IDS.length + MK_TAXONOMY.WORKFLOW_IDS.length + 1) +
+             ' etiket doğrulandı (' + (reg.patchedColors || 0) + ' mevcut etiketin rengi güncellendi).');
+}
+
+function ertelemeIsle() {
+  var res = MK_GMAIL.processSnoozeWorkflow();
+  Logger.log('MailKatman Erteleme: ' + res.snoozed + ' mail ertelendi, ' + res.woken + ' mail gelen kutusuna uyandırıldı.');
 }
 
 function geriBildirimOgren() {
@@ -5092,13 +5516,22 @@ function ornekTestEt() {
       res = MK_ENGINE.refineWithBody(res, body.plain, body.html);
     }
 
+    var ex = res.extracted || {};
+    var exLine = [
+      ex.otp ? 'OTP=' + ex.otp : '',
+      ex.pnr ? 'PNR=' + ex.pnr : '',
+      ex.tracking ? 'Takip=' + ex.tracking : '',
+      ex.amount ? 'Tutar=' + ex.amount : ''
+    ].filter(Boolean).join(' · ');
+
     Logger.log(
       '[' + (i + 1) + '] ' + (res.ignored ? 'YOKSAYILDI' : res.label) +
       (res.secondaryLabel ? ' + ' + res.secondaryLabel : '') +
-      ' (Skor: ' + res.score + ', Katman: L' + res.stoppedAtLayer +
-      (res.earlyExit ? ' ERKEN-ÇIKIŞ' : ' GÖVDE') + ', ' + res.durationMs + 'ms)' +
+      ' (Skor: ' + res.score + ', Güven: %' + (res.confidence || 0) + ', Aciliyet: ' + (res.urgency || '-') +
+      ', Katman: L' + res.stoppedAtLayer + (res.earlyExit ? ' ERKEN-ÇIKIŞ' : ' GÖVDE') + ', ' + res.durationMs + 'ms)' +
       '\n    Gönderen : ' + meta.from +
       '\n    Konu     : ' + meta.subject +
+      (exLine ? '\n    Çıkarım  : ' + exLine : '') +
       '\n    Sebepler : ' + res.reasons.slice(0, 6).join(' | ') +
       (res.unsubscribeUrl ? '\n    Çıkış    : ' + res.unsubscribeUrl : '')
     );
@@ -5124,13 +5557,14 @@ function durumRaporu() {
     if (fn === 'gunlukBakimYap') activeDaily++;
   }
 
-  Logger.log('=== MailKatman v3.0 Durum & Hafıza Raporu ===');
+  Logger.log('=== MailKatman v4.0 Durum & 20x Hafıza Raporu ===');
   Logger.log('7/24 Ana Tetikleyici : ' + (activeMain > 0 ? 'AKTİF (' + activeMain + ')' : 'DURDURULMUŞ'));
   Logger.log('Günlük Bakım         : ' + (activeDaily > 0 ? 'AKTİF' : 'PASİF'));
+  Logger.log('Erken Çıkış Modu     : ' + (MK_CONFIG.STRICT_EARLY_EXIT ? '%100 Sıfır-Gövde Erken Çıkış (AÇIK)' : 'Tembel Gövde Yedekli'));
   Logger.log('Adaptör Modu         : ' + (MK_GMAIL.hasAdvancedApi() ? 'Gmail API (Sıfır-Kayıplı Delta Sync + Renkli Etiket)' : 'GmailApp Yedek Mod'));
-  Logger.log('Motor Kapasitesi     : ' + MK_TAXONOMY.IDS.length + ' kategori + 3 iş akışı · ' + MK_DOMAINS.DOMAIN_COUNT + ' domain · ' + MK_PATTERNS.PATTERN_COUNT + ' kalıp');
-  Logger.log('Parçalı Dev Hafıza   : ' + ms.totalRecords + ' kayıt (' + ms.activeShards + '/' + ms.maxShards + ' shard · ' + ms.usedKb + ' KB / ' + ms.budgetKb + ' KB)');
-  Logger.log('  └ Kişiler: ' + ms.contacts + ' | Öğrenilen: ' + ms.learned + ' | Domainler: ' + ms.domains + ' | Profiller: ' + ms.profiles + ' | Kara Delik: ' + ms.blackhole + ' | Screener: ' + ms.screener);
+  Logger.log('Motor Kapasitesi     : ' + MK_TAXONOMY.IDS.length + ' kategori + ' + MK_TAXONOMY.WORKFLOW_IDS.length + ' iş akışı · ' + MK_DOMAINS.DOMAIN_COUNT + ' domain · ' + MK_PATTERNS.PATTERN_COUNT + ' kalıp');
+  Logger.log('20x Çift Katman Hafıza: ' + ms.totalRecords + ' kayıt (L1: ' + ms.l1Records + ' · L2 Drive: ' + (ms.l2Enabled ? 'AKTİF ~300.000+ kapasite' : 'PASİF') + ' · ' + ms.activeShards + '/' + ms.maxShards + ' shard · ' + ms.usedKb + ' KB / ' + ms.budgetKb + ' KB)');
+  Logger.log('  └ Kişiler: ' + ms.contacts + ' | Öğrenilen: ' + ms.learned + ' | Domainler: ' + ms.domains + ' | Profiller: ' + ms.profiles + ' | Kara Delik: ' + ms.blackhole + ' | Screener: ' + ms.screener + ' | Erteleme: ' + ms.snooze);
   Logger.log('Bekleyen Kuyruk      : ' + queue.length + ' mesaj');
 
   if (!stats) {
@@ -5214,7 +5648,15 @@ function runIncrementalApiWorker(runStart, maxCount) {
         format: 'metadata',
         metadataHeaders: MK_GMAIL.METADATA_HEADERS
       });
-    } catch (e) { continue; }
+    } catch (e) {
+      // ROUND-5 FIX: 429 hız sınırı veya 5xx geçici hatada maili ASLA düşürme -> kuyruğa geri koy ve dur!
+      if (MK_GMAIL.isTransientApiError(e)) {
+        remainingUnprocessed = delta.messageIds.slice(i);
+        Logger.log('MailKatman: Geçici API sınırı (' + e.message + '), ' + remainingUnprocessed.length + ' mail sıradaki dakikaya ertelendi.');
+        break;
+      }
+      continue;
+    }
 
     if (!apiMsg || !apiMsg.threadId || processedThreads[apiMsg.threadId]) continue;
 
@@ -5224,7 +5666,15 @@ function runIncrementalApiWorker(runStart, maxCount) {
       continue;
     }
 
+    // ROUND-5 FIX: Yazışma zaten etiketli olsa bile yeni gelen yanıt varsa "Yanıt Bekleyen" etiketini temizle!
+    var awaitName = MK_TAXONOMY.getWorkflowLabelName('AWAITING_REPLY');
+    var awaitId = awaitName ? labels.byName[awaitName] : null;
     if (MK_CONFIG.SKIP_ALREADY_LABELED && MK_GMAIL.alreadyLabeledApi(lids, labels.ourLabelIds)) {
+      if (awaitId && lids.indexOf(awaitId) !== -1 && !MK_CONFIG.DRY_RUN) {
+        try {
+          Gmail.Users.Threads.modify({ removeLabelIds: [awaitId] }, 'me', apiMsg.threadId);
+        } catch (errAwait) {}
+      }
       continue;
     }
 

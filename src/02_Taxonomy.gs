@@ -9,6 +9,9 @@
  */
 
 var MK_TAXONOMY = {
+  // Ana üst klasör ("Katman" / "Layer") rengi — Gmail sol menüde belirgin görünür!
+  PARENT_COLOR: { backgroundColor: '#4986e7', textColor: '#ffffff' },
+
   CATEGORIES: {
     VIP_PRIORITY: {
       id: 'VIP_PRIORITY', code: 'VP',
@@ -236,7 +239,7 @@ var MK_TAXONOMY = {
     }
   },
 
-  // SaneBox / Hey.com tarzı özel iş akışı etiketleri
+  // SaneBox / Hey.com / Superhuman tarzı renkli iş akışı etiketleri (6 adet!)
   WORKFLOW_LABELS: {
     BLACKHOLE: {
       id: 'BLACKHOLE',
@@ -252,6 +255,21 @@ var MK_TAXONOMY = {
       id: 'AWAITING_REPLY',
       label: 'Yanıt Bekleyen', labelEn: 'Awaiting Reply',
       color: { backgroundColor: '#4986e7', textColor: '#ffffff' }
+    },
+    SNOOZE_TOMORROW: {
+      id: 'SNOOZE_TOMORROW',
+      label: 'Ertele-Yarın', labelEn: 'Snooze-Tomorrow',
+      color: { backgroundColor: '#a479e2', textColor: '#ffffff' }
+    },
+    SNOOZE_NEXT_WEEK: {
+      id: 'SNOOZE_NEXT_WEEK',
+      label: 'Ertele-Haftaya', labelEn: 'Snooze-NextWeek',
+      color: { backgroundColor: '#6d9eeb', textColor: '#ffffff' }
+    },
+    HAS_ATTACHMENT: {
+      id: 'HAS_ATTACHMENT',
+      label: 'Ek Dosyalı', labelEn: 'Has Attachments',
+      color: { backgroundColor: '#44b984', textColor: '#ffffff' }
     }
   },
 
@@ -264,7 +282,7 @@ var MK_TAXONOMY = {
     'SOCIAL', 'PERSONAL', 'SYSTEM_AUTO'
   ],
 
-  WORKFLOW_IDS: ['BLACKHOLE', 'SCREENER', 'AWAITING_REPLY'],
+  WORKFLOW_IDS: ['BLACKHOLE', 'SCREENER', 'AWAITING_REPLY', 'SNOOZE_TOMORROW', 'SNOOZE_NEXT_WEEK', 'HAS_ATTACHMENT'],
 
   _codeToId: null,
 
