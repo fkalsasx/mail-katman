@@ -15,6 +15,7 @@ const FILES = [
   '03_Domains.gs',
   '04_Patterns.gs',
   '05_AhoCorasick.gs',
+  '09_Memory.gs',
   '06_Engine.gs',
   '07_GmailAdapter.gs',
   '08_Main.gs'
@@ -38,6 +39,7 @@ const sb = createSandbox();
 const { MK_ENGINE, MK_CONFIG, MK_PATTERNS, MK_DOMAINS, MK_TAXONOMY, MK_AC } = sb;
 
 // Katman 0 test ayarları (büyük/küçük harf duyarsızlığını da kanıtlamak için karışık harfle!)
+MK_CONFIG.VIP_SENDERS.push('Patron@Onemli.IO');
 MK_CONFIG.PINNED_SENDERS['Ozel-Patron@Rastgele.IO'] = 'WORK_MEETINGS';
 MK_CONFIG.PINNED_DOMAINS['Sirketim.COM'] = 'WORK_MEETINGS';
 MK_CONFIG.IGNORE_DOMAINS.push('Yoksay-Beni.TEST');
@@ -47,6 +49,28 @@ MK_CONFIG.CUSTOM_RULES.push({
   category: 'WORK_MEETINGS',
   star: true
 });
+
+// Parçalı hafıza test oturumu (3.000+ kayıt stres testinden önce temel bağlam)
+const testMemStore = Object.create(null);
+const testMemProps = {
+  getProperties: () => ({ ...testMemStore }),
+  getProperty: (k) => testMemStore[k] || null,
+  setProperty: (k, v) => { testMemStore[k] = String(v); },
+  setProperties: (m) => { for (const k in m) testMemStore[k] = String(m[k]); }
+};
+const testMem = sb.MK_MEMORY.openSession(testMemProps);
+testMem.addRepliedContact('mert.kaya@gmail.com');
+testMem.addRepliedContact('zeynep@arkadasdomain.com');
+testMem.addRepliedContact('prof.ahmet@itu.edu.tr');
+testMem.setLearnedCategory('ozel-bulten@ogrenilen.io', 'DEV_TECH', 'ogrenilen.io');
+// Domain Terfisi: aynı domainden 2 gönderici DEV_TECH'e düzeltilmiş -> 3. gönderici otomatik DEV_TECH!
+testMem.setLearnedCategory('a@terfi-domain.io', 'DEV_TECH', 'terfi-domain.io');
+testMem.setLearnedCategory('b@terfi-domain.io', 'DEV_TECH', 'terfi-domain.io');
+// Kara Delik (SaneBlackHole)
+testMem.addBlackhole('susmayan@spamci.com');
+// Tek yönlü gönderici davranış profili (5 gelen, 0 yanıt!)
+for (let k = 0; k < 5; k++) testMem.recordIncoming('digest@sessiz-yayin.co', 'SYSTEM_AUTO');
+testMem.flush();
 
 const repliedContacts = {
   'mert.kaya@gmail.com': true,
@@ -284,6 +308,100 @@ const TEST_CASES = [
     name: 'BUG #23 FIX: Daha önce yanıtladığımız üniversite hocasından (.edu.tr) sohbet maili -> PERSONAL!',
     email: { from: 'Prof. Ahmet <prof.ahmet@itu.edu.tr>', subject: 'Yarınki görüşme', snippet: 'Selam, yarın 14:00 müsait misin, odamda görüşelim?', headers: {} },
     expected: 'PERSONAL'
+  },
+
+  // --- v3.0 DEV YÜKSELTME & ROUND-4 11 BLINDSPOT TESTLERİ ---
+  {
+    name: 'v3.0 VIP: VIP listedeki gönderici -> VIP_PRIORITY',
+    email: { from: 'Patron <patron@onemli.io>', subject: 'Hızlı bakabilir misin?', snippet: 'Merhaba', headers: {} },
+    expected: 'VIP_PRIORITY'
+  },
+  {
+    name: 'v3.0 VIP GÜVENLİK: VIP adresi DMARC=fail ile taklit edilirse PHISHING kazanmalı!',
+    email: { from: 'Patron <patron@onemli.io>', subject: 'Acil havale yap', snippet: 'Hemen gönder', headers: { 'authentication-results': 'mx.google.com; dmarc=fail' } },
+    expected: 'PHISHING_SUSPECT'
+  },
+  {
+    name: 'v3.0 BLACKHOLE: Kara Delik hafızasındaki gönderici anında susturulur (L0)',
+    email: { from: 'Spamcı <susmayan@spamci.com>', subject: 'Sana harika bir teklif!', snippet: 'Merhaba', headers: {} },
+    expectedWorkflow: 'BLACKHOLE',
+    expectLayer: 0
+  },
+  {
+    name: 'v3.0 DOMAIN TERFİSİ: Aynı domainden 2 düzeltme sonrası 3. adres otomatik DEV_TECH!',
+    email: { from: 'Yeni Bot <c@terfi-domain.io>', subject: 'Rutin mesaj', snippet: 'Durum bildirimi', headers: {} },
+    expected: 'DEV_TECH'
+  },
+  {
+    name: 'v3.0 COLD OUTREACH (EN): B2B 15-min Calendly soğuk satış Kişisel DEĞİL COLD_OUTREACH!',
+    email: { from: 'Alex Rivera <alex@growthscale-agency.io>', subject: 'Quick question about MailKatman', snippet: 'Hi! Saw your profile on LinkedIn. Jump on a quick 15-minute call? calendly.com/alex-growth Let me know!', headers: {} },
+    expected: 'COLD_OUTREACH'
+  },
+  {
+    name: 'v3.0 COLD OUTREACH (TR): Türkçe ajans iş birliği teklifi Kişisel DEĞİL COLD_OUTREACH!',
+    email: { from: 'Selim Bey <selim@dijitalpazarlama-ajans.com>', subject: 'İş birliği teklifi hakkında', snippet: 'Merhaba, reklam yönetimi hizmetlerimiz için 15 dakikalık bir görüşme talep ediyoruz. Tanıtım sunumumuz ektedir.', headers: {} },
+    expected: 'COLD_OUTREACH'
+  },
+  {
+    name: 'v3.0 ALINTI TEMİZLEME: Bültene verilen kişisel yanıtta alttaki Abonelikten Çık satırı Kişiseli BOZMAMALI!',
+    email: { from: 'Mert <mert.kaya@gmail.com>', subject: 'Re: Bunu gördün mü?', snippet: 'Bence çok iyi olmuş akşam konuşalım', headers: { 'in-reply-to': '<1@gmail.com>' } },
+    body: { plain: 'Bence çok iyi olmuş akşam konuşalım!\n\nOn Wed, Dec 9, 2026 Aposto wrote:\n> Sabah Bülteni\n> Tarayıcıda görüntüle | Abonelikten çık | Unsubscribe', html: '' },
+    expected: 'PERSONAL'
+  },
+  {
+    name: 'v3.0 ÇOK DİLLİ (DE): Almanca fatura (Rechnung) -> INVOICES_RECEIPTS',
+    email: { from: 'Hetzner <info@hetzner.com>', subject: 'Rechnung Nr. 2026-88412', snippet: 'Ihre monatliche Rechnung über 14,50 EUR', headers: {} },
+    expected: 'INVOICES_RECEIPTS'
+  },
+  {
+    name: 'v3.0 ÇOK DİLLİ (FR): Fransızca kargo takibi (expédiée / numéro de suivi) -> CARGO_TRACKING',
+    email: { from: 'Fnac <orders@fnac.com>', subject: 'Votre commande a été expédiée', snippet: 'Numéro de suivi: FR99283712 en cours de livraison', headers: {} },
+    expected: 'CARGO_TRACKING'
+  },
+  {
+    name: 'v3.0 ÇOK DİLLİ (ES): İspanyolca OTP (código de verificación) -> SECURITY_OTP',
+    email: { from: 'Banco <no-reply@banco.es>', subject: 'Tu código de verificación', snippet: 'Código de seguridad: 482910', headers: {} },
+    expected: 'SECURITY_OTP'
+  },
+  {
+    name: 'v3.0 BRACKET TAGS: [Security] [Action Required] -> SECURITY_OTP',
+    email: { from: 'Admin <no-reply@cloudvendor.io>', subject: '[Security] [Action Required] Rotate your API token', snippet: 'Please review access.', headers: {} },
+    expected: 'SECURITY_OTP'
+  },
+  {
+    name: 'v3.0 DOMAIN TAKLİDİ: Sahte banka domaini (garanti-bbva-destek.com) görünen adı "Destek" olsa bile PHISHING!',
+    email: { from: 'Destek <info@garanti-bbva-destek.com>', subject: 'Kart bilgileriniz güncellenmelidir', snippet: 'Doğrulama yapınız.', headers: {} },
+    expected: 'PHISHING_SUSPECT'
+  },
+  {
+    name: 'v3.0 FEEDBACK-ID PARSER: campaign:newsletter Feedback-ID başlığı -> NEWS_NEWSLETTER',
+    email: { from: 'Service <mail@unknown-saas.com>', subject: 'Monthly summary', snippet: 'Here is your overview.', headers: { 'feedback-id': 'campaign:newsletter:202612:saas' } },
+    expected: 'NEWS_NEWSLETTER'
+  },
+  {
+    name: 'v3.0 .ZIP + .XYZ PHISHING: Şüpheli TLD üzerinden .zip ekli sahte fatura -> PHISHING_SUSPECT!',
+    email: { from: 'Fatura <fatura@unknown-bill.xyz>', subject: 'Acil fatura', snippet: 'Ekteki zip dosyasını açın', headers: {}, attachments: [{ filename: 'fatura.zip', mimeType: 'application/zip' }] },
+    expected: 'PHISHING_SUSPECT'
+  },
+  {
+    name: 'v3.0 .HTML PHISHING EKİ: Tanınmayan göndericiden login.html eki -> PHISHING_SUSPECT!',
+    email: { from: 'Doc <info@unknown-share.org>', subject: 'Belge paylaşımı', snippet: 'Eki açın', headers: {}, attachments: [{ filename: 'secure_doc.html', mimeType: 'text/html' }] },
+    expected: 'PHISHING_SUSPECT'
+  },
+  {
+    name: 'v3.0 KALABALIK CC GRUP MAİLİ (6 alıcı) -> WORK_MEETINGS (Kişisel değil!)',
+    email: { from: 'Ayşe <ayse@startup.io>', to: 'a@s.io, b@s.io, c@s.io, d@s.io, e@s.io', cc: 'ben@gmail.com', subject: 'Q4 roadmap notes', snippet: 'Sharing notes from today.', headers: {} },
+    expected: 'WORK_MEETINGS'
+  },
+  {
+    name: 'v3.0 HAFIZA DAVRANIŞ PROFİLİ: 5 gelen / 0 yanıt tek yönlü gönderici -> NEWS_NEWSLETTER!',
+    email: { from: 'Yazar <digest@sessiz-yayin.co>', subject: 'Pazar notları #14', snippet: 'Bu haftadan üç fikir.', headers: {} },
+    expected: 'NEWS_NEWSLETTER'
+  },
+  {
+    name: 'v3.0 BAĞIMSIZ BÜLTEN DOMAİNİ (indie-weekly.co + #14) -> NEWS_NEWSLETTER!',
+    email: { from: 'Digest <hello@indie-weekly.co>', subject: 'Sunday thoughts #14', snippet: 'Three ideas from this week.', headers: {} },
+    expected: 'NEWS_NEWSLETTER'
   }
 ];
 
@@ -293,13 +411,17 @@ let failed = 0;
 let earlyExits = 0;
 
 for (const tc of TEST_CASES) {
-  let res = MK_ENGINE.classify(tc.email, { repliedContacts, learnedSenders });
+  let res = MK_ENGINE.classify(tc.email, { memory: testMem, repliedContacts, learnedSenders, selfEmail: 'ben@gmail.com' });
   if (res.needsBodyInspection && tc.body) {
     res = MK_ENGINE.refineWithBody(res, tc.body.plain, tc.body.html);
   }
   if (res.earlyExit) earlyExits++;
 
-  const ok = tc.expectedIgnored ? res.ignored === true : (!res.ignored && res.category === tc.expected);
+  const ok = tc.expectedIgnored
+    ? res.ignored === true
+    : tc.expectedWorkflow
+      ? res.workflowLabel === tc.expectedWorkflow
+      : (!res.ignored && res.category === tc.expected);
   const layerOk = tc.expectLayer === undefined || res.stoppedAtLayer === tc.expectLayer;
 
   if (ok && layerOk) {
@@ -307,12 +429,30 @@ for (const tc of TEST_CASES) {
   } else {
     failed++;
     console.error(`  [HATA] ${tc.name}`);
-    console.error(`     Beklenen: ${tc.expectedIgnored ? 'IGNORED' : tc.expected} | Gelen: ${res.ignored ? 'IGNORED' : res.category} (Skor: ${res.score}, L${res.stoppedAtLayer})`);
+    console.error(`     Beklenen: ${tc.expectedIgnored ? 'IGNORED' : (tc.expectedWorkflow || tc.expected)} | Gelen: ${res.ignored ? 'IGNORED' : (res.workflowLabel || res.category)} (Skor: ${res.score}, L${res.stoppedAtLayer})`);
     console.error(`     Sebepler: ${res.reasons.join(' | ')}`);
   }
 }
 
-console.log(`Sonuç: ${passed}/${TEST_CASES.length} BAŞARILI, ${failed} BAŞARISIZ`);
+// Hey.com Screener testi (SCREENER_ENABLED = true iken ilk kez yazan yabancı!)
+MK_CONFIG.SCREENER_ENABLED = true;
+const screenerRes = MK_ENGINE.classify(
+  { from: 'Burak Oz <burak.oz@customstudio.net>', subject: 'Proje hakkında', snippet: 'Merhaba, GitHub reponu gördüm, bir şey sorabilir miyim?', headers: {} },
+  { memory: testMem, selfEmail: 'ben@gmail.com' }
+);
+const screenerFriendRes = MK_ENGINE.classify(
+  { from: 'Mert Kaya <mert.kaya@gmail.com>', subject: 'Selam', snippet: 'Akşam müsait misin?', headers: {} },
+  { memory: testMem, selfEmail: 'ben@gmail.com' }
+);
+MK_CONFIG.SCREENER_ENABLED = false;
+if (screenerRes.workflowLabel === 'SCREENER' && screenerFriendRes.workflowLabel === null && screenerFriendRes.category === 'PERSONAL') {
+  passed += 2;
+} else {
+  failed++;
+  console.error('  [HATA] Hey.com Screener kapısı beklenen gibi çalışmadı:', screenerRes.workflowLabel, screenerFriendRes.workflowLabel);
+}
+
+console.log(`Sonuç: ${passed}/${TEST_CASES.length + 2} BAŞARILI, ${failed} BAŞARISIZ`);
 console.log(`Erken Çıkış: ${earlyExits}/${TEST_CASES.length} (%${Math.round((earlyExits / TEST_CASES.length) * 100)})`);
 console.log(`Kapasite: ${MK_TAXONOMY.IDS.length} kategori · ${MK_DOMAINS.DOMAIN_COUNT} domain · ${MK_PATTERNS.PATTERN_COUNT} kalıp (${MK_PATTERNS.getAutomaton().nodeCount} Aho-Corasick düğümü)`);
 
@@ -357,6 +497,7 @@ const mockTriggers = [];
 const mockModifies = [];
 const mockSheetRows = [];
 const mockSentEmails = [];
+let mockAwaitingTagged = 0;
 let labelsListCalls = 0;
 
 // 7 mesajlık burst oluştur, ama MAX_MESSAGES_PER_RUN = 3 yap -> 3 turda SIFIR KAYIP!
@@ -389,8 +530,10 @@ const gasSb = createSandbox({
   },
   PropertiesService: {
     getScriptProperties: () => ({
+      getProperties: () => ({ ...mockStore }),
       getProperty: (k) => (k in mockStore ? mockStore[k] : null),
       setProperty: (k, v) => { mockStore[k] = String(v); },
+      setProperties: (m) => { for (const k in m) mockStore[k] = String(m[k]); },
       deleteProperty: (k) => { delete mockStore[k]; }
     })
   },
@@ -414,24 +557,36 @@ const gasSb = createSandbox({
     })
   },
   GmailApp: {
+    getUserLabelByName: (name) => ({ getName: () => name }),
+    createLabel: (name) => ({ getName: () => name }),
     search: (q) => {
       if (q === 'in:sent') {
         return [{
           getMessages: () => [
-            // Gelen mesaj (From != ben@gmail.com -> To'daki ben@gmail.com ÖĞRENİLMEMELİ! BUG #7 FIX)
             { getFrom: () => 'Mert <mert@gmail.com>', getTo: () => 'ben@gmail.com', getCc: () => '' },
-            // Kullanıcının gönderdiği mesaj -> sadece mert@gmail.com öğrenilmeli!
             { getFrom: () => 'ben@gmail.com', getTo: () => 'Mert <mert@gmail.com>, ben@gmail.com', getCc: () => '' }
           ]
         }];
       }
+      if (q.indexOf('label:"Katman/Kara Delik"') !== -1) {
+        return [{
+          getMessages: () => [{ getFrom: () => 'Bıktıran <reklam@biktiran.com>' }],
+          markRead: () => {},
+          moveToArchive: () => {}
+        }];
+      }
+      if (q.indexOf('in:sent older_than:') !== -1) {
+        return [{
+          getMessages: () => [{ getFrom: () => 'ben@gmail.com', getTo: () => 'Müşteri <musteri@firma.com>' }],
+          addLabel: () => { mockAwaitingTagged++; }
+        }];
+      }
       if (q === 'newer_than:7d') {
-        // Kullanıcı Aposto bültenini elle "Katman/Yazılım & Dev" etiketine taşımış simülasyonu!
         return [{
           getLabels: () => [{ getName: () => 'Katman/Yazılım & Dev' }],
           getMessages: () => [
             { getFrom: () => 'Aposto <bulten@aposto.com>' },
-            { getFrom: () => 'ben@gmail.com' } // Son mesaj kullanıcının kendi yanıtı -> BUG #8 FIX ile atlanmalı!
+            { getFrom: () => 'ben@gmail.com' }
           ]
         }];
       }
@@ -440,7 +595,7 @@ const gasSb = createSandbox({
       }
       return [];
     },
-    sendEmail: (to, subj, body) => { mockSentEmails.push({ to, subj, body }); },
+    sendEmail: (to, subj, body, opts) => { mockSentEmails.push({ to, subj, body, opts }); },
     getMessageById: () => ({ getPlainBody: () => '', getBody: () => '' })
   },
   Gmail: {
@@ -484,20 +639,54 @@ gasSb.MK_CONFIG.MAX_MESSAGES_PER_RUN = 3;
 gasSb.MK_CONFIG.SHEETS_LOG_SPREADSHEET_ID = 'FAKE_SHEET_123';
 gasSb.MK_CONFIG.AUTO_CLEANUP_ENABLED = true;
 gasSb.MK_CONFIG.DAILY_DIGEST_ENABLED = true;
+gasSb.MK_CONFIG.FOLLOW_UP_ENABLED = true;
 
-gasSb.kurulumYap();           // Kurulum (initial = 0 mail, historyId = 50000)
+gasSb.kurulumYap();           // Kurulum (28 kategori + 3 iş akışı = 32 etiket)
 gasSb.mailleriAyir();         // Tick 1: 7 mail gelir -> 3 işler, 4 kuyrukta!
 const queueAfterTick1 = JSON.parse(mockStore.MK_PENDING_QUEUE || '[]').length;
 gasSb.mailleriAyir();         // Tick 2: 3 işler, 1 kuyrukta!
 gasSb.mailleriAyir();         // Tick 3: 1 işler, kuyruk 0!
 const queueAfterTick3 = JSON.parse(mockStore.MK_PENDING_QUEUE || '[]').length;
 
-// Günlük bakım: Geri bildirim öğrenme + OTP temizlik + Günlük özet maili!
+// Günlük bakım: Kara Delik + Geri Bildirim + Yanıt Bekleyen + OTP temizlik + Zengin HTML Günlük Özet!
 gasSb.gunlukBakimYap();
 gasSb.durumRaporu();
 
-const learnedMap = JSON.parse(mockStore.MK_LEARNED_SENDERS || '{}');
-const contactsArr = JSON.parse(mockStore.MK_REPLIED_CONTACTS || '[]');
+// Parçalı Hafıza doğrulaması (gasSb üzerinden)
+const memCheck = gasSb.MK_MEMORY.openSession();
+const memHasMert = memCheck.hasRepliedContact('mert@gmail.com', 'mert@gmail.com');
+const memHasSelf = memCheck.hasRepliedContact('ben@gmail.com', 'ben@gmail.com');
+const memLearnedAposto = memCheck.getLearnedCategory('bulten@aposto.com', 'bulten@aposto.com');
+const memBlackholed = memCheck.isBlackholed('reklam@biktiran.com', 'reklam@biktiran.com', 'biktiran.com', 'biktiran.com');
+const memApostoProfile = memCheck.getSenderProfile('bulten@aposto.com', 'bulten@aposto.com');
+
+// 54-SHARD DEV HAFIZA STRES TESTİ (3.000+ KAYIT, HER SHARD <= 9 KB GARANTİSİ!)
+const stressPropsStore = Object.create(null);
+const stressProps = {
+  getProperties: () => ({ ...stressPropsStore }),
+  setProperties: (m) => { for (const k in m) stressPropsStore[k] = String(m[k]); },
+  setProperty: (k, v) => { stressPropsStore[k] = String(v); }
+};
+const stressMem = sb.MK_MEMORY.openSession(stressProps);
+for (let i = 0; i < 1500; i++) stressMem.addRepliedContact('user' + i + '@domain' + (i % 80) + '.com');
+for (let i = 0; i < 1000; i++) stressMem.recordIncoming('sender' + i + '@mail' + (i % 50) + '.org', 'NEWS_NEWSLETTER');
+for (let i = 0; i < 600; i++) stressMem.setLearnedCategory('fix' + i + '@corp' + (i % 40) + '.net', 'DEV_TECH', 'corp' + (i % 40) + '.net');
+const flushedShards = stressMem.flush();
+const stressReload = sb.MK_MEMORY.openSession(stressProps);
+const stressStats = stressReload.getStats();
+let maxShardBytes = 0;
+for (const sk in stressPropsStore) {
+  const b = sb.MK_MEMORY.utf8Bytes(stressPropsStore[sk]);
+  if (b > maxShardBytes) maxShardBytes = b;
+}
+// Snapshot Export / Import yedekleme testi
+const snap = stressReload.exportSnapshot();
+const restoredStore = Object.create(null);
+const restoredMem = sb.MK_MEMORY.openSession({
+  getProperties: () => ({ ...restoredStore }),
+  setProperties: (m) => { for (const k in m) restoredStore[k] = String(m[k]); }
+});
+const restoredCount = restoredMem.importSnapshot(snap);
 
 // BUG #14 & #15 & Çift Dil (EN/TR) Ek Doğrulamaları
 const prevLang = MK_CONFIG.LANGUAGE;
@@ -540,23 +729,26 @@ const mpMeta = mpSb.MK_GMAIL.enrichAttachmentsIfNeeded({
   attachments: []
 });
 const mpRes = mpSb.MK_ENGINE.classify(mpMeta, {});
-
-// BUG #14 FIX testi: Türkçe 2-bayt karakterlerle UTF-8 bayt ölçümü
-const trUtf8Bytes = mpSb.MK_GMAIL.utf8ByteLength('ŞĞÜÖÇİı'); // 7 karakter = 14 UTF-8 bayt!
+const trUtf8Bytes = mpSb.MK_GMAIL.utf8ByteLength('ŞĞÜÖÇİı');
 
 const e2eChecks = [
-  ['27 etiket (1 üst klasör + 26 kategori) oluşturuldu', mockLabels.length === 27],
-  ['26 kategori etiketinin tamamı renkli oluşturuldu', mockLabels.filter(l => l.color).length === 26],
+  ['32 etiket (1 üst + 28 kategori + 3 iş akışı) oluşturuldu', mockLabels.length === 32],
+  ['31 alt etiketin tamamı resmi Gmail renkleriyle oluşturuldu', mockLabels.filter(l => l.color).length === 31],
   ['2 tetikleyici kuruldu (7/24 ana + günlük bakım)', mockTriggers.length === 2],
   ['BUG #1/#2 FIX: 7 maillik burst 3-3-1 şeklinde SIFIR KAYIPLA işlendi', mockModifies.length === 7 && queueAfterTick1 === 4 && queueAfterTick3 === 0],
   ['BUG #6 FIX: Etiket önbelleği çalıştı (Labels.list sadece 1 kez çağrıldı!)', labelsListCalls === 1],
-  ['BUG #7 FIX: Sent öğrenmesinde kendi adresimiz (ben@gmail.com) hariç tutuldu', contactsArr.includes('mert@gmail.com') && !contactsArr.includes('ben@gmail.com')],
-  ['BUG #8 FIX + Feedback: Kullanıcının son yanıtı atlandı ve Aposto -> DEV_TECH öğrenildi', learnedMap['bulten@aposto.com'] === 'DEV_TECH'],
+  ['BUG #7 FIX: Sent öğrenmesinde kendi adresimiz (ben@gmail.com) hariç tutuldu', memHasMert && !memHasSelf],
+  ['BUG #8 FIX + Feedback: Kullanıcının son yanıtı atlandı ve Aposto -> DEV_TECH parçalı hafızada öğrenildi', memLearnedAposto === 'DEV_TECH'],
+  ['v3.0 KARA DELİK: "Katman/Kara Delik" içindeki reklam@biktiran.com ömür boyu hafızaya alındı', memBlackholed === true],
+  ['v3.0 YANIT BEKLEYEN: Yanıt gelmeyen giden mail "Yanıt Bekleyen" etiketlendi', mockAwaitingTagged === 1],
+  ['v3.0 GÖNDERİCİ PROFİLİ: Aposto gelen sayacı parçalı hafızada tutuldu (received >= 7)', memApostoProfile && memApostoProfile.received >= 7],
+  ['v3.0 54-SHARD DEV HAFIZA STRESİ: 3.000+ kayıt (' + stressStats.totalRecords + ' kayıt, ' + flushedShards + ' shard, en büyük shard ' + maxShardBytes + ' B <= 8200 B)', stressStats.totalRecords >= 3000 && maxShardBytes <= 8200 && stressReload.hasRepliedContact('user1499@domain59.com', '')],
+  ['v3.0 YEDEKLEME/GERİ YÜKLEME: Export/Import tüm ' + restoredCount + ' kaydı kayıpsız taşıdı', restoredCount === stressStats.totalRecords],
   ['BUG #14 FIX: UTF-8 bayt ölçümü Türkçe 2-bayt karakterleri doğru sayıyor (7 harf = 14 bayt)', trUtf8Bytes === 14],
   ['BUG #15 FIX: Gmail API multipart/mixed ek dosyası sıfır-gövde alan maskesiyle çekilip PHISHING yakalandı', fieldsRequested.includes('parts(filename,mimeType') && mpRes.category === 'PHISHING_SUSPECT'],
   ['Çift Dil (EN): LANGUAGE="en" iken "Layer/Phishing Suspect" ve ters eşleme doğru çalışıyor', enLabelPhish === 'Layer/Phishing Suspect' && enReverse === 'NEWS_NEWSLETTER'],
   ['Google Sheets denetim tablosuna 7 satır + Unsubscribe URL yazıldı', mockSheetRows.length === 7 && mockSheetRows[0][9].includes('aposto.com/unsub')],
-  ['Günlük özet maili kendine gönderildi', mockSentEmails.length === 1 && mockSentEmails[0].to === 'ben@gmail.com']
+  ['v3.0 ZENGİN HTML GÜNLÜK ÖZET: HTML + tek tıkla Abonelikten Çık linkiyle gönderildi', mockSentEmails.length === 1 && mockSentEmails[0].opts && mockSentEmails[0].opts.htmlBody.includes('aposto.com/unsub')]
 ];
 
 let e2eFailed = 0;

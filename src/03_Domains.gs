@@ -67,6 +67,39 @@ var MK_DOMAINS = (function () {
     { brand: 'dhl express',       domains: ['dhl.com', 'dhl.de'] }
   ];
 
+  // Domain Taklidi / Typosquat Kalkanı (BLINDSPOT #7 FIX: "garanti-bbva-destek.com", "edevlet-iade.net")
+  var DOMAIN_BRAND_SPOOF_STEMS = [
+    { stem: 'garantibbva',    domains: ['garantibbva.com.tr', 'garanti.com.tr', 'garantibbvaemeklilik.com.tr', 'garantibbvayatirim.com.tr'] },
+    { stem: 'garanti-bbva',   domains: ['garantibbva.com.tr', 'garanti.com.tr'] },
+    { stem: 'isbank',         domains: ['isbank.com.tr', 'isbankasi.com.tr', 'isyatirim.com.tr'] },
+    { stem: 'akbank',         domains: ['akbank.com', 'akbank.com.tr', 'akbankyatirim.com'] },
+    { stem: 'yapikredi',      domains: ['yapikredi.com.tr', 'yapikrediyatirim.com.tr'] },
+    { stem: 'ziraatbank',     domains: ['ziraatbank.com.tr', 'ziraatkatilim.com.tr'] },
+    { stem: 'vakifbank',      domains: ['vakifbank.com.tr', 'vakifkatilim.com.tr'] },
+    { stem: 'halkbank',       domains: ['halkbank.com.tr'] },
+    { stem: 'enpara',         domains: ['enpara.com'] },
+    { stem: 'papara',         domains: ['papara.com'] },
+    { stem: 'edevlet',        domains: ['turkiye.gov.tr'] },
+    { stem: 'e-devlet',       domains: ['turkiye.gov.tr'] },
+    { stem: 'turkiye-gov',    domains: ['turkiye.gov.tr'] },
+    { stem: 'pttkargo',       domains: ['pttkargo.gov.tr', 'ptt.gov.tr'] },
+    { stem: 'ptt-kargo',      domains: ['pttkargo.gov.tr', 'ptt.gov.tr'] },
+    { stem: 'yurticikargo',   domains: ['yurticikargo.com'] },
+    { stem: 'paypal',         domains: ['paypal.com', 'paypal.com.tr'] },
+    { stem: 'apple-id',       domains: ['apple.com', 'icloud.com'] },
+    { stem: 'icloud-verify',  domains: ['apple.com', 'icloud.com'] },
+    { stem: 'binance',        domains: ['binance.com', 'binance.tr'] },
+    { stem: 'netflix-',       domains: ['netflix.com'] },
+    { stem: 'steam-guard',    domains: ['steampowered.com', 'valvesoftware.com'] },
+    { stem: 'trendyol-',      domains: ['trendyol.com', 'trendyolexpress.com'] },
+    { stem: 'chase-bank',     domains: ['chase.com'] },
+    { stem: 'bankofamerica',  domains: ['bankofamerica.com'] }
+  ];
+
+  // Ajans / Soğuk Satış & Bülten domain gövde ipuçları
+  var OUTREACH_DOMAIN_HINTS = /(?:agency|ajans|growth|outreach|leadgen|leads|demandgen|salesops|mediabuying|seo-?agency|dijitalpazarlama|reklamajansi)/;
+  var NEWSLETTER_DOMAIN_HINTS = /(?:weekly|daily|digest|newsletter|bulten|briefing|roundup|gazete|dispatch)/;
+
   // TLD son ek kuralları (bilinen spesifik domain haritasında yoksa uygulanır)
   var TLD_RULES = [
     { suffix: '.gov.tr', category: 'GOVERNMENT', weight: 62 },
@@ -143,6 +176,14 @@ var MK_DOMAINS = (function () {
         'iyzico.com', 'paytr.com', 'bkm.com.tr', 'bkmexpress.com.tr', 'troyodeme.com',
         'wise.com', 'revolut.com', 'payoneer.com', 'paypal.com', 'monzo.com', 'n26.com',
         'mercury.com', 'brex.com', 'americanexpress.com', 'mastercard.com', 'visa.com',
+        // Global Bankalar & Fintekler (US / EU / UK)
+        'chase.com', 'bankofamerica.com', 'wellsfargo.com', 'citi.com', 'citibank.com',
+        'capitalone.com', 'usbank.com', 'pnc.com', 'td.com', 'ally.com', 'sofi.com', 'chime.com',
+        'venmo.com', 'cash.app', 'zellepay.com', 'klarna.com', 'affirm.com', 'afterpay.com',
+        'barclays.co.uk', 'lloydsbank.co.uk', 'natwest.com', 'hsbc.co.uk', 'starlingbank.com',
+        'deutsche-bank.de', 'commerzbank.de', 'sparkasse.de', 'dkb.de', 'ing.de', 'bunq.com',
+        'bnpparibas.fr', 'societegenerale.fr', 'credit-agricole.fr', 'boursorama.com',
+        'santander.com', 'bbva.es', 'bbva.com', 'caixabank.es', 'unicredit.eu', 'intesasanpaolo.com',
         // Sigorta & BES
         'allianz.com.tr', 'axasigorta.com.tr', 'anadolusigorta.com.tr', 'aksigorta.com.tr',
         'agesa.com.tr', 'turkiyesigorta.com.tr', 'mapfre.com.tr', 'somposigorta.com.tr',
@@ -178,7 +219,9 @@ var MK_DOMAINS = (function () {
         'midas.com', 'getmidas.com', 'forinvest.com', 'matriksdata.com', 'tradingview.com',
         'isyatirim.com.tr', 'garantibbvayatirim.com.tr', 'akbankyatirim.com', 'yapikrediyatirim.com.tr',
         'gedik.com', 'infoyatirim.com', 'osmanliyatirim.com.tr', 'denizyatirim.com',
-        'interactivebrokers.com', 'robinhood.com', 'etoro.com', 'kap.org.tr', 'mkk.com.tr'
+        'interactivebrokers.com', 'robinhood.com', 'etoro.com', 'kap.org.tr', 'mkk.com.tr',
+        'schwab.com', 'fidelity.com', 'vanguard.com', 'webull.com', 'degiro.eu', 'traderepublic.com',
+        'trading212.com', 'metamask.com', 'uniswap.org', 'opensea.io'
       ]
     },
 
@@ -190,7 +233,9 @@ var MK_DOMAINS = (function () {
         'sendeo.com.tr', 'kargomsende.com', 'birgundekargo.com', 'scotty.com.tr',
         'horoz.com.tr', 'borusanlojistik.com', 'ups.com', 'dhl.com', 'dhl.de',
         'fedex.com', 'tnt.com', 'aramex.com', 'dpd.com', 'gls-group.eu', 'usps.com',
-        'royalmail.com', 'cainiao.com', '17track.net', 'aftership.com', 'ship24.com'
+        'royalmail.com', 'cainiao.com', '17track.net', 'aftership.com', 'ship24.com',
+        'hermesworld.com', 'myhermes.de', 'laposte.fr', 'chronopost.fr', 'colissimo.fr',
+        'correos.es', 'seur.com', 'postnl.nl', 'bpost.be', 'canadapost.ca', 'auspost.com.au', 'evri.com'
       ]
     },
 
@@ -202,7 +247,8 @@ var MK_DOMAINS = (function () {
         'littlecaesars.com.tr', 'burgerking.com.tr', 'mcdonalds.com.tr', 'kfc.com.tr',
         'popeyes.com.tr', 'starbucks.com.tr', 'kahvedunyasi.com', 'komagene.com.tr',
         'carrefoursa.com', 'a101.com.tr', 'bim.com.tr', 'sokmarket.com.tr', 'file.com.tr',
-        'ubereats.com', 'doordash.com', 'deliveroo.com', 'wolt.com', 'glovoapp.com'
+        'ubereats.com', 'doordash.com', 'deliveroo.com', 'wolt.com', 'glovoapp.com',
+        'grubhub.com', 'instacart.com', 'just-eat.co.uk', 'lieferando.de', 'thuisbezorgd.nl', 'hellofresh.com'
       ]
     },
 
@@ -210,6 +256,7 @@ var MK_DOMAINS = (function () {
       weight: 44,
       domains: [
         'trendyol.com', 'hepsiburada.com', 'n11.com', 'amazon.com.tr', 'amazon.com', 'amazon.de',
+        'amazon.fr', 'amazon.es', 'amazon.it', 'amazon.co.jp',
         'ciceksepeti.com', 'pazarama.com', 'pttavm.com', 'idefix.com', 'dr.com.tr',
         'kitapyurdu.com', 'bkmkitap.com', 'kitapsepeti.com', 'amazon.co.uk',
         'sahibinden.com', 'dolap.com', 'gardrops.com', 'letgo.com', 'zebramo.com', 'arabam.com',
@@ -217,12 +264,14 @@ var MK_DOMAINS = (function () {
         'hm.com', 'pullandbear.com', 'bershka.com', 'stradivarius.com', 'mango.com',
         'boyner.com.tr', 'beymen.com', 'vakko.com', 'network.com.tr', 'altinyildizclassics.com',
         'decathlon.com.tr', 'nike.com', 'adidas.com.tr', 'puma.com', 'skechers.com.tr', 'flo.com.tr',
-        'ikea.com.tr', 'koctas.com.tr', 'vivense.com', 'enzahome.com.tr', 'englishhome.com', 'karaca.com',
-        'mediamarkt.com.tr', 'teknosa.com', 'vatanbilgisayar.com', 'itopya.com', 'apple.com',
+        'ikea.com.tr', 'ikea.com', 'koctas.com.tr', 'vivense.com', 'enzahome.com.tr', 'englishhome.com', 'karaca.com',
+        'mediamarkt.com.tr', 'mediamarkt.de', 'saturn.de', 'teknosa.com', 'vatanbilgisayar.com', 'itopya.com', 'apple.com',
         'samsung.com', 'xiaomi.com', 'mi.com', 'huawei.com', 'monster.com.tr', 'monsternotebook.com.tr',
         'incehesap.com', 'sinerji.gen.tr', 'gaming.gen.tr', 'gamegaraj.com', 'qp.com.tr',
         'akakce.com', 'cimri.com', 'epey.com',
         'aliexpress.com', 'temu.com', 'ebay.com', 'etsy.com', 'shopify.com', 'shein.com', 'walmart.com',
+        'target.com', 'bestbuy.com', 'costco.com', 'newegg.com', 'zalando.de', 'zalando.com',
+        'otto.de', 'fnac.com', 'cdiscount.com', 'bol.com', 'coolblue.nl', 'asos.com', 'uniqlo.com',
         'gratis.com', 'watsons.com.tr', 'sephora.com.tr', 'rossmann.com.tr'
       ]
     },
@@ -233,6 +282,9 @@ var MK_DOMAINS = (function () {
         'thy.com', 'turkishairlines.com', 'flypgs.com', 'ajet.com', 'anadolujet.com', 'sunexpress.com',
         'corendonairlines.com', 'lufthansa.com', 'ryanair.com', 'easyjet.com', 'wizzair.com',
         'emirates.com', 'qatarairways.com', 'britishairways.com', 'airfrance.com', 'klm.com',
+        'delta.com', 'united.com', 'aa.com', 'southwest.com', 'aircanada.com', 'iberia.com',
+        'vueling.com', 'swiss.com', 'austrian.com', 'sas.se', 'finnair.com', 'etihad.com',
+        'bahn.de', 'sncf-connect.com', 'eurostar.com', 'renfe.com', 'trenitalia.com', 'amtrak.com', 'lyft.com',
         'obilet.com', 'enuygun.com', 'turna.com', 'ucuzabilet.com', 'skyscanner.com', 'kiwi.com',
         'kamilkoc.com.tr', 'pamukkale.com.tr', 'metroturizm.com.tr', 'flixbus.com',
         'tcddtasimacilik.gov.tr', 'ido.com.tr', 'budo.burulas.com.tr', 'istanbulkart.istanbul',
@@ -613,6 +665,30 @@ var MK_DOMAINS = (function () {
     return null;
   }
 
+  /**
+   * Domain Taklidi Dedektörü (BLINDSPOT #7 FIX):
+   * Gönderen görünen adı boş olsa bile domainin kendisi resmi bir banka/devlet markasını
+   * taklit ediyorsa (ör. "garanti-bbva-destek.com", "edevlet-iade.net") tespit eder!
+   */
+  function detectDomainBrandSpoof(addr) {
+    if (!addr || !addr.rootDomain) return null;
+    if (DOMAIN_MAP[addr.domain] || DOMAIN_MAP[addr.rootDomain]) return null;
+    if (PERSONAL_PROVIDERS[addr.rootDomain]) return null;
+
+    var d = addr.rootDomain;
+    for (var i = 0; i < DOMAIN_BRAND_SPOOF_STEMS.length; i++) {
+      var entry = DOMAIN_BRAND_SPOOF_STEMS[i];
+      if (d.indexOf(entry.stem) !== -1) {
+        var allowed = false;
+        for (var j = 0; j < entry.domains.length; j++) {
+          if (d === entry.domains[j]) { allowed = true; break; }
+        }
+        if (!allowed) return entry.stem;
+      }
+    }
+    return null;
+  }
+
   return {
     PERSONAL_PROVIDERS: PERSONAL_PROVIDERS,
     SUSPICIOUS_TLDS: SUSPICIOUS_TLDS,
@@ -620,11 +696,14 @@ var MK_DOMAINS = (function () {
     ESP_MARKERS: ESP_MARKERS,
     LOCAL_PART_RULES: LOCAL_PART_RULES,
     SUBDOMAIN_HINTS: SUBDOMAIN_HINTS,
+    OUTREACH_DOMAIN_HINTS: OUTREACH_DOMAIN_HINTS,
+    NEWSLETTER_DOMAIN_HINTS: NEWSLETTER_DOMAIN_HINTS,
     DOMAIN_COUNT: DOMAIN_COUNT,
     parseAddress: parseAddress,
     extractRootDomain: extractRootDomain,
     lookupDomain: lookupDomain,
     matchLocalPart: matchLocalPart,
-    detectBrandImpersonation: detectBrandImpersonation
+    detectBrandImpersonation: detectBrandImpersonation,
+    detectDomainBrandSpoof: detectDomainBrandSpoof
   };
 })();

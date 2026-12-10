@@ -145,10 +145,11 @@
     </header>
 
     <section class="metrics">
-      <div class="metric"><div class="val" id="mCats">26</div><div class="lbl" data-i18n="cats">Categories</div></div>
-      <div class="metric"><div class="val">8</div><div class="lbl" data-i18n="layers">Deterministic Layers</div></div>
+      <div class="metric"><div class="val" id="mCats">28</div><div class="lbl" data-i18n="cats">Categories (+3 Workflows)</div></div>
+      <div class="metric"><div class="val">9</div><div class="lbl" data-i18n="layers">Deterministic Layers</div></div>
       <div class="metric"><div class="val" id="mDomains">-</div><div class="lbl" data-i18n="domains">O(1) Known Domains</div></div>
-      <div class="metric"><div class="val" id="mPatterns">-</div><div class="lbl" data-i18n="patterns">Aho-Corasick Patterns</div></div>
+      <div class="metric"><div class="val" id="mPatterns">-</div><div class="lbl" data-i18n="patterns">5-Lang Aho-Corasick</div></div>
+      <div class="metric"><div class="val">15k+</div><div class="lbl" data-i18n="memory">54-Shard Memory Cap</div></div>
       <div class="metric"><div class="val">0 KB</div><div class="lbl" data-i18n="ai">AI / ML Models Used</div></div>
     </section>
 
@@ -291,11 +292,35 @@
         headers: 'X-GitHub-Reason: subscribed\nIn-Reply-To: <pr42@github.com>'
       },
       {
-        label: '⚠️ Malware .exe Attachment',
-        from: 'Accounting <billing@random-corp.xyz>',
-        subject: 'Invoice attached',
-        snippet: 'Please review the attached file.',
-        attach: 'invoice_2026.exe',
+        label: '🎯 Cold B2B Sales Pitch',
+        from: 'Alex Rivera <alex@growthscale-agency.io>',
+        subject: 'Quick question about MailKatman',
+        snippet: 'Hi! Saw your profile on LinkedIn. Jump on a quick 15-minute call? calendly.com/alex-growth Let me know!',
+        attach: '',
+        headers: ''
+      },
+      {
+        label: '🛡️ Lookalike Bank Domain',
+        from: 'Destek <info@garanti-bbva-destek.com>',
+        subject: 'Kart bilgileriniz güncellenmelidir',
+        snippet: 'Kartınızın kapanmaması için hemen doğrulayın.',
+        attach: '',
+        headers: ''
+      },
+      {
+        label: '🇩🇪 German Invoice',
+        from: 'Hetzner <info@hetzner.com>',
+        subject: 'Rechnung Nr. 2026-88412',
+        snippet: 'Ihre monatliche Rechnung über 14,50 EUR ist verfügbar.',
+        attach: 'Rechnung_2026.pdf',
+        headers: ''
+      },
+      {
+        label: '⚠️ .zip + .xyz Phishing',
+        from: 'Accounting <billing@random-bill.xyz>',
+        subject: 'Urgent invoice attached',
+        snippet: 'Please open the attached archive immediately.',
+        attach: 'invoice_2026.zip',
         headers: ''
       },
       {
@@ -310,21 +335,21 @@
 
     const I18N = {
       en: {
-        subtitle: '8-layer deterministic email classifier running in microseconds right inside your browser.',
-        cats: 'Categories', layers: 'Deterministic Layers', domains: 'O(1) Known Domains',
-        patterns: 'Aho-Corasick Patterns', ai: 'AI / ML Models Used',
+        subtitle: '9-layer deterministic email engine (SaneBox/Hey/Superhuman features, 0 AI) running in microseconds.',
+        cats: 'Categories (+3 Workflows)', layers: 'Deterministic Layers', domains: 'O(1) Known Domains',
+        patterns: '5-Lang Aho-Corasick', memory: '54-Shard Memory Cap', ai: 'AI / ML Models Used',
         inputTitle: 'Email Input (Metadata + Optional Headers)',
-        resultTitle: 'Live 8-Layer Decision Trace',
+        resultTitle: 'Live 9-Layer Decision Trace',
         scoresTitle: 'Competing Category Scores',
         reasonsTitle: 'Explainable Signal Breakdown',
         benchBtn: 'Run 10,000-Email Benchmark'
       },
       tr: {
-        subtitle: 'Doğrudan tarayıcında mikrosaniyeler içinde çalışan 8 katmanlı, sıfır yapay zekalı e-posta motoru.',
-        cats: 'Kategori', layers: 'Deterministik Katman', domains: 'O(1) Bilinen Domain',
-        patterns: 'Aho-Corasick Kalıbı', ai: 'Yapay Zeka Modeli',
+        subtitle: 'Doğrudan tarayıcında mikrosaniyeler içinde çalışan 9 katmanlı, 54-shard hafızalı, sıfır yapay zekalı motor.',
+        cats: 'Kategori (+3 İş Akışı)', layers: 'Deterministik Katman', domains: 'O(1) Bilinen Domain',
+        patterns: '5 Dilli Aho-Corasick', memory: '54-Shard Hafıza Kapasitesi', ai: 'Yapay Zeka Modeli',
         inputTitle: 'E-Posta Girdisi (Başlık + İsteğe Bağlı RFC Header)',
-        resultTitle: 'Canlı 8 Katmanlı Karar Dökümü',
+        resultTitle: 'Canlı 9 Katmanlı Karar Dökümü',
         scoresTitle: 'Yarışan Kategori Puanları',
         reasonsTitle: 'Açıklanabilir Sinyal İzi',
         benchBtn: '10.000 Mail Hız Testini Çalıştır'

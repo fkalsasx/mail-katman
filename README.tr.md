@@ -1,10 +1,10 @@
 <div align="center">
 
-# MailKatman v2.1
+# MailKatman v3.0
 
-**Sıfır Yapay Zekalı, 8 Katmanlı, 26 Kategorili, 7/24 Google Sunucularında Ücretsiz Çalışan Gmail Sınıflandırıcı**
+**Sıfır Yapay Zekalı, 9 Katmanlı, 28 Kategorili, 54-Shard Dev Hafızalı ve SaneBox/Hey/Superhuman Özellikli 7/24 Gmail Motoru**
 
-*LLM yok. API ücreti yok. Sunucu yok. Harici kütüphane yok. Saf deterministik JavaScript ile saniyede ~7.800 mail.*
+*LLM yok. Aylık abonelik yok. Sunucu yok. Harici kütüphane yok. 5 dilde saniyede ~7.900 mail.*
 
 **[Canlı Tarayıcı Playground](https://fkalsasx.github.io/mail-katman/)** · **[60 Saniyede Kurulum](#60-saniyede-kurulum-724-bilgisayarsız)** · **[English README](README.md)**
 
@@ -12,57 +12,31 @@
 
 ---
 
-## Neden Sıfır Yapay Zeka?
+## v3.0 ile Gelen Dev Yükseltmeler
 
-Bir mailin haber bülteni mi, OTP kodu mu, banka ekstresi mi, sahte phishing mi yoksa arkadaşından gelen gerçek bir mesaj mı olduğunu anlamak için özel maillerini üçüncü parti yapay zeka API'lerine yollamana gerek yok. E-posta protokolleri (`RFC 5322`, `RFC 2369`, `SPF/DKIM/DMARC`, MIME yapısı) bunu **mikrosaniyeler** içinde zaten söylüyor.
-
-- **0 TL & 7/24 Bilgisayarsız:** Doğrudan Google Apps Script üzerinde her dakika sessizce uyanır, sadece yeni gelen mailleri (`historyId` Delta Sync) ayırır ve geri uyur.
-- **%100 Gizlilik:** Kodda tek bir dış HTTP çağrısı yoktur; maillerin asla Google hesabının dışına çıkmaz.
-- **%93 Erken Çıkış:** Maillerin %93'ü gövde ve ekler hiç indirilmeden sadece RFC başlıklarıyla çözülür.
-- **Sıfır-AI Phishing Kalkanı:** `DMARC=fail`, `SPF+DKIM=fail`, Punycode (`xn--`) sahte domain, 26 korunan marka için **Marka Taklidi Dedektörü**, zero-width (`\u200B`) gizleme engeli, RFC 2047 kodlu başlık çözücü ve tehlikeli `.exe`/`.js`/`.vbs` ek tespiti.
-- **Akıllı Çakışma Çözücü (`Intent > Brand`):** Steam Guard kodunu *Oyun* yerine **Güvenlik & OTP**'ye, Trendyol e-Arşiv faturasını **Fatura & Makbuz**'a, Trendyol %70 kampanyasını **Promosyon & İndirim**'e, PTT Kargo'yu (`.gov.tr`) **Kargo & Teslimat**'a, MHRS'yi (`.gov.tr`) **Sağlık & Randevu**'ya ayırır.
-- **Sıfır-AI Kendi Kendini Öğrenme (`geriBildirimOgren`):** Gmail'de elinle başka bir `Katman/*` etiketine taşıdığın göndericileri öğrenip bir dahaki sefere Katman 0'da `O(1)` hızla hep senin seçtiğin yere koyar.
-- **Sıfır-Kayıplı Kuyruk (`MK_PENDING_QUEUE`):** Aynı dakikada onlarca mail yağsa veya zaman aşımı koruyucusu devreye girse bile tek bir mail bile atlanmaz.
-- **Çift Dil Desteği:** `MK_CONFIG.LANGUAGE = 'tr'` (`Katman/*`) veya `'en'` (`Layer/*`).
+- **22 Kat Daha Büyük Parçalı Hafıza (`09_Memory.gs`):** 54 FNV-1a parçası (shard) ile ~450 kayıttan **15.000+ kayıt** kapasitesine çıktı! Tek RPC ile okur, tek RPC ile yazar, 2+ düzeltmede kurumsal domainleri otomatik hafızaya terfi ettirir, gönderici frekans/yanıt profilini tutar (`4+ gelen / 0 yanıt = tek yönlü toplu yayın`) ve `hafizaYedekle()` / `hafizaGeriYukle()` ile **Google Drive'a sınırsız JSON yedek** alır.
+- **Aylık $20'lık Servis Özellikleri 0 TL İçinde:**
+  - **Kara Delik (`Katman/Kara Delik`):** Sizi bunaltan bir maili bir kez Kara Delik etiketine atın; o göndericiden gelecek tüm mailler ömür boyu otomatik arşivlenip okundu olur.
+  - **İlk Kez Yazan Kapısı (`Katman/İlk Kez Yazan` — Hey.com Screener):** Açıldığında (`SCREENER_ENABLED: true`), daha önce hiç yazışmadığınız yabancıları Kişisel yerine Screener kapısında bekletir; yanıtlayınca otomatik onaylanır.
+  - **Yanıt Bekleyen (`Katman/Yanıt Bekleyen` — SaneNoReplies):** Açıldığında (`FOLLOW_UP_ENABLED: true`), gönderdiğiniz maile 3 gündür yanıt gelmediyse otomatik etiketler, yanıt geldiği an etiketi kaldırır.
+  - **VIP & Öncelikli (`VIP_PRIORITY`):** En önemli kişi/domainler yıldızlanıp en üste çıkar (yine de kriptografik DMARC/zararlı ek kalkanından geçer!).
+  - **Soğuk Satış Avcısı (`COLD_OUTREACH`):** İnsan gibi görünen B2B satış, *"15 dakikalık görüşme"*, `calendly.com` ve *"iş birliği teklifi"* ajans maillerini `Kişisel`'e bulaştırmadan ayırır.
+  - **Zengin HTML Günlük Özet:** Günün kategori dökümünü, yakalanan phishing linklerini ve o gün gelen bültenlerin **tek tıkla Abonelikten Çık** linklerini akşam mail olarak yollar.
+- **Çok Daha Güçlü Ayırt Etme (5 Dil: TR · EN · DE · FR · ES):**
+  - **Alıntı Temizleme (`stripQuotedText`):** Arkadaşının bir bültene yazdığı yanıtta altta kalan eski *"Abonelikten çık"* satırı artık kişisel maili bozmaz.
+  - **915 Türk & Global Domain (`O(1)`)** + **649 Aho-Corasick Kalıbı (7.085 düğüm)** + **Köşeli Parantez Etiketleri (`[Security]`, `[Action Required]`, `[Invoice]`)** + **`Feedback-ID` Ayrıştırıcısı** + **Sahte Banka Domaini Kalkanı (`garanti-bbva-destek.com`)** + **`.zip`/`.html`/`.svg` Phishing Ek Koruması** + **Kalabalık CC Grup Tespiti**.
 
 ---
 
 ## 60 Saniyede Kurulum (7/24 Bilgisayarsız)
 
-1. [script.google.com](https://script.google.com) adresine gir ve **Yeni Proje** oluştur (`MailKatman`).
+1. [script.google.com](https://script.google.com) → **Yeni Proje** (`MailKatman`).
 2. `Kod.gs` içeriğini sil, **[`dist/MailKatman_TekDosya.gs`](dist/MailKatman_TekDosya.gs)** dosyasının tamamını yapıştırıp kaydet (`Ctrl+S`).
-3. *(Önerilen — Hızlı Delta Sync & 26 Renkli Etiket için)* Sol menüden **Hizmetler (+)** → **Gmail API** → **Ekle**. *(Eklemezsen bile otomatik `GmailApp` yedek modunda sorunsuz çalışır.)*
-4. Önce etiketlere hiç dokunmadan görmek için üst menüden **`ornekTestEt`** seçip **Çalıştır** de (ilk seferde *"Gelişmiş → MailKatman sayfasına git → İzin ver"*).
-5. 7/24 başlatmak için **`kurulumYap`** seçip **Çalıştır** de. Bilgisayarını kapatabilirsin!
+3. *(Önerilen)* Sol menüden **Hizmetler (+)** → **Gmail API** → **Ekle**.
+4. Önce etiketlere dokunmadan denemek için **`ornekTestEt`**, 7/24 başlatmak için **`kurulumYap`** çalıştır.
 
----
-
-## Kullanışlı Fonksiyonlar
-
-| Fonksiyon | Ne Yapar? |
-|---|---|
-| `kurulumYap()` | 26 renkli etiketi açar, yanıtladığın kişileri öğrenir, 7/24 tetikleyici + günlük bakımı başlatır |
-| `ornekTestEt()` | Gelen kutusundaki son 10 maili **değiştirmeden** 8 katmanlı dökümle test eder |
-| `gecmisiTara()` | Eski mailleri zaman sınırına takılmadan parti parti sınıflandırır |
-| `geriBildirimOgren()` | Elinle değiştirdiğin `Katman/*` etiketlerinden gönderici tercihini öğrenir |
-| `eskiMailleriTemizle()` | *(Opsiyonel)* 24 saati geçen OTP kodlarını ve 14 günlük promosyonları arşivler |
-| `gunlukOzetGonder()` | *(Opsiyonel)* Günün kategori ve phishing özetini kendi adresine mail atar |
-| `durumRaporu()` | Toplam işlenen, erken çıkış oranı, kuyruk durumu ve kategori dağılımını gösterir |
-| `durdur()` | Tüm 7/24 tetikleyicileri durdurur |
-| `etiketleriTemizle()` | Sadece `Katman/*` etiketlerini kaldırır (maillerine dokunmaz) |
-
----
-
-## Canlı Tarayıcı Playground
-
-Kurulum yapmadan anında denemek için **[Canlı Playground](https://fkalsasx.github.io/mail-katman/)** sayfasını açabilirsin:
-- Herhangi bir `.eml` dosyasını sürükle-bırak ile **%100 yerel RAM'de** test et
-- 10 hazır zorlu çakışma ve phishing örneğini canlı incele
-- Tek tıkla kendi işlemcinde **10.000 mail hız testini** çalıştır
-
-## Yerel Test & Derleme
-
-```bash
-node tests/run_tests.js   # 105 senaryo + 5 fuzz + 12 Mock Apps Script E2E + 20.000 mail hız testi
-node scripts/build.js     # dist/MailKatman_TekDosya.gs ve docs/engine.js üretir
-```
+## Doğrulama (`node tests/run_tests.js`)
+- **125/125** sınıflandırma, çakışma, phishing, 5 dil & regresyon testi geçti (**%93 erken çıkış**)
+- **5/5** fuzz & 160 KB dev HTML dayanıklılık testi geçti
+- **17/17** Mock Apps Script E2E + **4.640 kayıtlık 54-shard hafıza stres testi** & yedekleme/geri yükleme geçti
+- **20.000 Mail Hızı:** `127.2 µs / mail` (**7.859 mail / saniye**, sıfır yapay zeka)

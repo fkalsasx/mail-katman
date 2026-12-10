@@ -1,7 +1,7 @@
 {
   "name": "mail-katman",
-  "version": "2.1.0",
-  "description": "Zero-AI, 8-layer, 26-category, 809-domain Gmail classifier with Phishing Shield & Live Playground running 24/7 for free on Google Apps Script",
+  "version": "3.0.0",
+  "description": "Zero-AI, 9-layer, 28-category Gmail triage engine (SaneBox/Hey/Superhuman workflows, 54-shard 15,000+ memory, 915 domains, 5-language Aho-Corasick & Phishing Shield) running 24/7 free on Google Apps Script",
   "scripts": {
     "build": "node scripts/build.js",
     "test": "node tests/run_tests.js"
@@ -13,8 +13,9 @@
     "zero-ai",
     "aho-corasick",
     "phishing-detection",
-    "lightweight",
-    "inbox-zero"
+    "sanebox-alternative",
+    "inbox-zero",
+    "lightweight"
   ],
   "license": "MIT"
 }

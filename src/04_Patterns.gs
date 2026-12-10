@@ -658,7 +658,112 @@ var MK_PATTERNS = (function () {
     ['let me know', 'PERSONAL', 26],
     ['catch up', 'PERSONAL', 28],
     ['attached is', 'PERSONAL', 28],
-    ['see you soon', 'PERSONAL', 30]
+    ['see you soon', 'PERSONAL', 30],
+
+    // =====================================================================
+    // 26. SOĞUK SATIŞ & B2B TEKLİF (COLD_OUTREACH — İnsan gibi görünen satış mailleri!)
+    // =====================================================================
+    ['quick question', 'COLD_OUTREACH', 46],
+    ['15-minute call', 'COLD_OUTREACH', 64],
+    ['15 minute call', 'COLD_OUTREACH', 64],
+    ['15-min call', 'COLD_OUTREACH', 64],
+    ['15 min call', 'COLD_OUTREACH', 64],
+    ['15-min chat', 'COLD_OUTREACH', 62],
+    ['jump on a quick call', 'COLD_OUTREACH', 64],
+    ['hop on a quick call', 'COLD_OUTREACH', 64],
+    ['schedule a quick call', 'COLD_OUTREACH', 62],
+    ['book a demo', 'COLD_OUTREACH', 62],
+    ['calendly.com/', 'COLD_OUTREACH', 52, false],
+    ['saw your profile', 'COLD_OUTREACH', 58],
+    ['came across your', 'COLD_OUTREACH', 54],
+    ['circling back', 'COLD_OUTREACH', 56],
+    ['bumping this', 'COLD_OUTREACH', 54],
+    ['following up on my', 'COLD_OUTREACH', 52],
+    ['reach out regarding', 'COLD_OUTREACH', 54],
+    ['reaching out because', 'COLD_OUTREACH', 54],
+    ['lead generation', 'COLD_OUTREACH', 64],
+    ['link building', 'COLD_OUTREACH', 66],
+    ['guest post', 'COLD_OUTREACH', 64],
+    ['backlink', 'COLD_OUTREACH', 58],
+    ['seo services', 'COLD_OUTREACH', 66],
+    ['outbound sales', 'COLD_OUTREACH', 64],
+    ['growth agency', 'COLD_OUTREACH', 60],
+    ['boost your roi', 'COLD_OUTREACH', 66],
+    ['scale your pipeline', 'COLD_OUTREACH', 66],
+    ['is birligi teklifi', 'COLD_OUTREACH', 68],
+    ['15 dakikalik bir gorusme', 'COLD_OUTREACH', 70],
+    ['15 dakikalik gorusme', 'COLD_OUTREACH', 70],
+    ['reklam yonetimi', 'COLD_OUTREACH', 64],
+    ['dijital pazarlama hizmet', 'COLD_OUTREACH', 68],
+    ['tanitim sunumumuz', 'COLD_OUTREACH', 66],
+    ['satis temsilcisi', 'COLD_OUTREACH', 58],
+    ['size ulasmak istedim', 'COLD_OUTREACH', 60],
+    ['gorusme talep ediyoruz', 'COLD_OUTREACH', 64],
+    ['randevu talep', 'COLD_OUTREACH', 56],
+    ['b2b cozumleri', 'COLD_OUTREACH', 64],
+    ['web tasarim teklifi', 'COLD_OUTREACH', 68],
+    ['sponsorluk teklifi', 'COLD_OUTREACH', 60],
+    ['ortaklik teklifi', 'COLD_OUTREACH', 60],
+    ['kurumsal cozumlerimiz', 'COLD_OUTREACH', 64],
+    ['fiyat teklifi sunmak', 'COLD_OUTREACH', 62],
+
+    // =====================================================================
+    // 27. ÇOK DİLLİ (ALMANCA / FRANSIZCA / İSPANYOLCA) YÜKSEK İSABETLİ KALIPLAR
+    // =====================================================================
+    // Almanca (DE)
+    ['bestatigungscode', 'SECURITY_OTP', 76],
+    ['sicherheitscode', 'SECURITY_OTP', 76],
+    ['passwort zurucksetzen', 'SECURITY_OTP', 72],
+    ['einmalcode', 'SECURITY_OTP', 76],
+    ['rechnung nr', 'INVOICES_RECEIPTS', 72],
+    ['monatliche rechnung', 'INVOICES_RECEIPTS', 74],
+    ['ihre rechnung', 'INVOICES_RECEIPTS', 72],
+    ['rechnung', 'INVOICES_RECEIPTS', 54],
+    ['zahlungsbestatigung', 'INVOICES_RECEIPTS', 70],
+    ['quittung', 'INVOICES_RECEIPTS', 62],
+    ['kontoauszug', 'FINANCE_BANK', 70],
+    ['uberweisung', 'FINANCE_BANK', 62],
+    ['sendungsverfolgung', 'CARGO_TRACKING', 74],
+    ['versandbestatigung', 'CARGO_TRACKING', 74],
+    ['paket zugestellt', 'CARGO_TRACKING', 74],
+    ['bestellbestatigung', 'SHOPPING_ORDERS', 70],
+    ['ihre bestellung', 'SHOPPING_ORDERS', 64],
+    ['rabattcode', 'PROMOTIONS', 68],
+    ['gutscheincode', 'PROMOTIONS', 68],
+    ['datenschutzerklarung', 'LEGAL_POLICY', 68],
+    ['nutzungsbedingungen', 'LEGAL_POLICY', 68],
+    // Fransızca (FR)
+    ['code de verification', 'SECURITY_OTP', 78],
+    ['code de securite', 'SECURITY_OTP', 76],
+    ['reinitialiser votre mot de passe', 'SECURITY_OTP', 74],
+    ['votre facture', 'INVOICES_RECEIPTS', 72],
+    ['facture', 'INVOICES_RECEIPTS', 54],
+    ['recu de paiement', 'INVOICES_RECEIPTS', 72],
+    ['releve de compte', 'FINANCE_BANK', 70],
+    ['a ete expediee', 'CARGO_TRACKING', 76],
+    ['numero de suivi', 'CARGO_TRACKING', 74],
+    ['colis livre', 'CARGO_TRACKING', 74],
+    ['en cours de livraison', 'CARGO_TRACKING', 74],
+    ['commande confirmee', 'SHOPPING_ORDERS', 70],
+    ['votre commande', 'SHOPPING_ORDERS', 58],
+    ['code promo', 'PROMOTIONS', 66],
+    ['politique de confidentialite', 'LEGAL_POLICY', 70],
+    ['billet electronique', 'TRAVEL_FLIGHTS', 72],
+    // İspanyolca (ES)
+    ['codigo de verificacion', 'SECURITY_OTP', 78],
+    ['codigo de seguridad', 'SECURITY_OTP', 76],
+    ['restablecer tu contrasena', 'SECURITY_OTP', 74],
+    ['tu factura', 'INVOICES_RECEIPTS', 72],
+    ['factura electronica', 'INVOICES_RECEIPTS', 74],
+    ['recibo de pago', 'INVOICES_RECEIPTS', 72],
+    ['estado de cuenta', 'FINANCE_BANK', 70],
+    ['numero de seguimiento', 'CARGO_TRACKING', 74],
+    ['pedido enviado', 'CARGO_TRACKING', 74],
+    ['en reparto', 'CARGO_TRACKING', 70],
+    ['pedido confirmado', 'SHOPPING_ORDERS', 70],
+    ['tu pedido', 'SHOPPING_ORDERS', 56],
+    ['codigo de descuento', 'PROMOTIONS', 68],
+    ['politica de privacidad', 'LEGAL_POLICY', 70]
   ];
 
   var entries = [];
@@ -698,29 +803,70 @@ var MK_PATTERNS = (function () {
     ticketNumber: /\b(?:ticket|talep|case|destek|basvuru)\s*(?:no|numarasi|#)?\s*[:#\-]?\s*#?\d{4,10}\b/,
     // 8. Yanıt / İletim konu öneki
     replyPrefix: /^(?:re|ynt|cevap|aw|sv|fwd|fw|ilt)\s*:/,
-    // 9. Altbilgi abonelikten çık, takip pikseli ve UTM (Katman 5 için)
-    unsubscribeFooter: /\b(?:abonelikten cik|uyelikten cik|listeden cik|e-posta tercihleri|mail listesinden|unsubscribe|opt[\s\-]?out|manage preferences|email preferences|view in browser|tarayicida goruntule)\b/,
+    // 9. Altbilgi abonelikten çık (5 dil: TR / EN / DE / FR / ES!), takip pikseli ve UTM
+    unsubscribeFooter: /\b(?:abonelikten cik|uyelikten cik|listeden cik|e-posta tercihleri|mail listesinden|unsubscribe|opt[\s\-]?out|manage preferences|email preferences|view in browser|tarayicida goruntule|abmelden|abbestellen|se desabonner|desinscription|darse de baja|cancelar suscripcion)\b/,
+    // 10. Bağımsız bülten sayı kalıbı (#14, Sayı 42, Vol. 8)
+    issueNumber: /(?:^|\s)(?:#\d{1,4}|sayi\s*\d{1,4}|vol\.?\s*\d{1,3})\b/,
     utmParams: /utm_(?:source|medium|campaign)=/gi,
     trackingPixel: /<img[^>]*(?:width\s*=\s*["']?1["']?|height\s*=\s*["']?1["']?|open\.substack|\/track\/open|\/o\/|pixel)[^>]*>/i
   };
 
-  // Katman 3: Ek dosya uzantısı & MIME tipi sinyalleri
+  // Köşeli parantez konu etiketleri ([Security], [Action Required], [Invoice], [GitHub]...) (BLINDSPOT #4 FIX!)
+  var BRACKET_TAG_MAP = {
+    'security':        { category: 'SECURITY_OTP',      weight: 66 },
+    'guvenlik':        { category: 'SECURITY_OTP',      weight: 66 },
+    'otp':             { category: 'SECURITY_OTP',      weight: 74 },
+    '2fa':             { category: 'SECURITY_OTP',      weight: 70 },
+    'action required': { category: 'SECURITY_OTP',      weight: 42 },
+    'invoice':         { category: 'INVOICES_RECEIPTS', weight: 68 },
+    'receipt':         { category: 'INVOICES_RECEIPTS', weight: 66 },
+    'fatura':          { category: 'INVOICES_RECEIPTS', weight: 68 },
+    'rechnung':        { category: 'INVOICES_RECEIPTS', weight: 68 },
+    'facture':         { category: 'INVOICES_RECEIPTS', weight: 68 },
+    'github':          { category: 'DEV_TECH',          weight: 64 },
+    'gitlab':          { category: 'DEV_TECH',          weight: 64 },
+    'ci':              { category: 'DEV_TECH',          weight: 56 },
+    'build':           { category: 'DEV_TECH',          weight: 56 },
+    'deploy':          { category: 'DEV_TECH',          weight: 58 },
+    'alert':           { category: 'DEV_TECH',          weight: 44 },
+    'jira':            { category: 'WORK_MEETINGS',     weight: 62 },
+    'linear':          { category: 'WORK_MEETINGS',     weight: 62 },
+    'notion':          { category: 'WORK_MEETINGS',     weight: 56 },
+    'slack':           { category: 'WORK_MEETINGS',     weight: 56 },
+    'ticket':          { category: 'SUPPORT_TICKETS',   weight: 64 },
+    'support':         { category: 'SUPPORT_TICKETS',   weight: 60 },
+    'destek':          { category: 'SUPPORT_TICKETS',   weight: 60 },
+    'newsletter':      { category: 'NEWS_NEWSLETTER',   weight: 64 },
+    'digest':          { category: 'NEWS_NEWSLETTER',   weight: 64 },
+    'bulten':          { category: 'NEWS_NEWSLETTER',   weight: 64 },
+    'promo':           { category: 'PROMOTIONS',        weight: 64 },
+    'sale':            { category: 'PROMOTIONS',        weight: 60 },
+    'indirim':         { category: 'PROMOTIONS',        weight: 62 },
+    'kargo':           { category: 'CARGO_TRACKING',    weight: 66 },
+    'shipping':        { category: 'CARGO_TRACKING',    weight: 66 },
+    'siparis':         { category: 'SHOPPING_ORDERS',   weight: 62 }
+  };
+
+  // Katman 3: Ek dosya uzantısı & MIME tipi sinyalleri (BLINDSPOT #9 FIX!)
   var ATTACHMENT_RULES = {
     dangerousExts: {
       '.exe': true, '.scr': true, '.bat': true, '.cmd': true, '.vbs': true,
       '.js': true, '.jse': true, '.msi': true, '.iso': true, '.img': true,
-      '.hta': true, '.ps1': true, '.jar': true, '.com': true, '.pif': true
+      '.hta': true, '.ps1': true, '.jar': true, '.com': true, '.pif': true, '.lnk': true
     },
-    calendarExts: { '.ics': true, '.vcs': true },
-    passExts: { '.pkpass': true },
-    officeExts: { '.docx': true, '.doc': true, '.xlsx': true, '.xls': true, '.pptx': true, '.ppt': true, '.csv': true },
-    invoiceFilenameRx: /(?:fatura|efatura|earsiv|invoice|receipt|dekont|ekstre|makbuz|bordro)/,
+    phishHtmlExts: { '.html': true, '.htm': true, '.svg': true, '.mhtml': true },
+    archiveExts:   { '.zip': true, '.rar': true, '.7z': true, '.gz': true, '.tar': true, '.cab': true },
+    calendarExts:  { '.ics': true, '.vcs': true },
+    passExts:      { '.pkpass': true },
+    officeExts:    { '.docx': true, '.doc': true, '.xlsx': true, '.xls': true, '.pptx': true, '.ppt': true, '.csv': true },
+    invoiceFilenameRx: /(?:fatura|efatura|earsiv|invoice|receipt|dekont|ekstre|makbuz|bordro|rechnung|facture)/,
     ticketFilenameRx: /(?:bilet|ticket|boarding|binis|voucher|eticket|itinerary|pnr)/
   };
 
   return {
     getAutomaton: getAutomaton,
     MICRO_REGEXES: MICRO_REGEXES,
+    BRACKET_TAG_MAP: BRACKET_TAG_MAP,
     ATTACHMENT_RULES: ATTACHMENT_RULES,
     PATTERN_COUNT: entries.length
   };

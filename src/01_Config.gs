@@ -1,14 +1,13 @@
 /**
- * MailKatman v2.0 — Sıfır Yapay Zekalı, 8 Katmanlı, 26 Kategorili, 7/24 Gmail Motoru
- * Modül 01: Kullanıcı Ayarları, Özel Kural Motoru ve Otomasyon Politikaları
+ * MailKatman v3.0 — Sıfır Yapay Zekalı, 9 Katmanlı, 28 Kategorili + Parçalı Dev Hafızalı 7/24 Gmail Motoru
+ * Modül 01: Kullanıcı Ayarları, VIP/BlackHole/Screener/Yanıt-Takip ve Özel Kural Motoru
  */
 
 var MK_CONFIG = {
-  // Etiket dili: 'tr' (Türkçe: "Katman/Haber & Bülten") veya 'en' (English: "Layer/News & Newsletters")
+  // Etiket dili: 'tr' ("Katman/Haber & Bülten") veya 'en' ("Layer/News & Newsletters")
   LANGUAGE: 'tr',
 
   // Gmail sol menüdeki ana klasör (üst etiket) adı.
-  // Boş bırakırsan LANGUAGE'a göre otomatik 'Katman' (tr) veya 'Layer' (en) olur.
   LABEL_PREFIX: 'Katman',
 
   // Arka plan çalışma sıklığı (dakika). Geçerli değerler: 1, 5, 10, 15, 30
@@ -17,7 +16,7 @@ var MK_CONFIG = {
   // true yaparsan gerçek Gmail etiketlerine DOKUNMAZ, sadece loga yazar.
   DRY_RUN: false,
 
-  // Tek tetiklemede işlenecek en fazla mail sayısı (aşanlar kaybolmaz, kuyrukta sıradaki dakikaya aktarılır).
+  // Tek tetiklemede işlenecek en fazla mail sayısı (aşanlar MK_PENDING_QUEUE ile sıfır kayıpla aktarılır).
   MAX_MESSAGES_PER_RUN: 45,
 
   // gecmisiTara() çağrısında tek seferde işlenecek eski yazışma sayısı.
@@ -30,88 +29,116 @@ var MK_CONFIG = {
   ENABLE_SECONDARY_LABEL: false,
   SECONDARY_MIN_SCORE: 55,
 
-  // İlk 4 katmanda bu skora ulaşılırsa Katman 5'e (gövde indirmeye) HİÇ İNİLMEZ.
+  // İlk katmanlarda bu skora ulaşılırsa gövde indirmeye (Katman 5) HİÇ İNİLMEZ.
   EARLY_EXIT_SCORE: 72,
   AMBIGUOUS_MARGIN: 18,
 
   // =========================================================================
-  // SIFIR-AI ÖĞRENME & KİŞİSEL HAFIZA (Deterministik Hash Tabloları)
+  // PARÇALI DEV HAFIZA (v3.0 — 10.000+ KAYIT, TEK RPC OKUMA/YAZMA, SIFIR AI!)
   // =========================================================================
-  // Gönderilenler (Sent) klasöründen daha önce yanıt verdiğin gerçek kişileri öğrenir.
   LEARN_REPLIED_CONTACTS: true,
-  CONTACTS_REFRESH_HOURS: 24,
-  MAX_STORED_CONTACTS: 250,
+  CONTACTS_REFRESH_HOURS: 12,
+  SENT_SCAN_THREADS: 250,            // İlk/periyodik taramada incelenecek Gönderilenler yazışma sayısı
 
-  // Gmail'de elinle başka bir Katman/* etiketine taşıdığın göndericileri deterministik olarak öğrenir.
-  // Böylece bir dahaki sefere Katman 0'da O(1) hızla hep senin seçtiğin kategoriye gider!
+  // Gmail'de elinle başka Katman/* etiketine taşıdığın göndericileri & domainleri öğrenir.
   LEARN_FROM_USER_CORRECTIONS: true,
-  MAX_LEARNED_SENDERS: 200,
+
+  // Gönderici davranış profili: Aynı göndericiden X+ kez mail gelip HİÇ yanıt vermediysen
+  // tek yönlü toplu yayın (One-Way Broadcast) olarak tanır.
+  ENABLE_CADENCE_PROFILING: true,
+  ONE_WAY_BROADCAST_THRESHOLD: 4,
 
   // Halihazırda bir Katman/* etiketi olan yazışmaları tekrar tarama (hız için true).
   SKIP_ALREADY_LABELED: true,
 
   // =========================================================================
-  // PHISHING & GÜVENLİK KALKANI (Sıfır AI — SPF/DKIM/DMARC + Marka Taklidi)
+  // PHISHING & GÜVENLİK KALKANI (DMARC/SPF+DKIM + Marka/Domain Taklidi + Punycode + Ekler)
   // =========================================================================
   ENABLE_PHISHING_SHIELD: true,
 
   // =========================================================================
-  // OPSİYONEL OTOMASYONLAR (Varsayılan KAPALI — Güvenli Başlangıç)
+  // PROFESYONEL SERVİS ÖZELLİKLERİ (SaneBox / Hey.com / Superhuman — 0 TL!)
   // =========================================================================
-  // Eski OTP/doğrulama kodlarını ve promosyonları belirli süre sonra otomatik arşivle/okundu yap.
+  // 1) SaneBlackHole: Bir maili "Katman/Kara Delik" etiketine sürükle -> o gönderici ömür boyu otomatik arşivlenip okundu olur!
+  BLACKHOLE_ENABLED: true,
+
+  // 2) Hey.com Screener (İlk Kez Yazan Kapısı): Tanımadığın ve daha önce yazışmadığın yabancıları
+  //    doğrudan Kişisel yerine "Katman/İlk Kez Yazan" etiketine alır (yanıtlayınca otomatik onaylanır).
+  SCREENER_ENABLED: false,
+
+  // 3) SaneNoReplies (Yanıt Bekleyen Takip): Gönderdiğin maile X gündür yanıt gelmediyse
+  //    otomatik "Katman/Yanıt Bekleyen" etiketi basar; yanıt gelince etiketi kaldırır!
+  FOLLOW_UP_ENABLED: false,
+  FOLLOW_UP_MIN_DAYS: 3,
+  FOLLOW_UP_MAX_DAYS: 14,
+
+  // 4) Eski OTP & Promosyon Otomatik Temizliği (Varsayılan KAPALI — güvenli başlangıç)
   AUTO_CLEANUP_ENABLED: false,
   AUTO_CLEANUP_RULES: {
-    SECURITY_OTP: { olderThanHours: 24, archive: true, markRead: true },
-    PROMOTIONS:   { olderThanDays: 14,  archive: true, markRead: true }
+    SECURITY_OTP:  { olderThanHours: 24, archive: true, markRead: true },
+    PROMOTIONS:    { olderThanDays: 14,  archive: true, markRead: true },
+    COLD_OUTREACH: { olderThanDays: 7,   archive: true, markRead: true }
   },
 
-  // Günlük özet raporu maili (ör. her akşam 21:00'de kendi adresine günün kategori dökümünü yollar).
+  // 5) Zengin HTML Günlük Özet Maili (Doğrudan Gmail linkleri + Tek Tıkla Abonelikten Çık listesi!)
   DAILY_DIGEST_ENABLED: false,
   DAILY_DIGEST_HOUR: 21,
 
-  // Google Sheets canlı denetim tablosu (boş bırakırsan kapalıdır; bir E-Tablo ID'si verirsen
-  // işlenen her maili Tarih | Gönderen | Konu | Kategori | Skor | Katman | Sebep | Çıkış Linki olarak yazar).
+  // 6) Google Sheets Canlı Denetim Tablosu (boş bırakırsan kapalı)
   SHEETS_LOG_SPREADSHEET_ID: '',
   SHEETS_LOG_SHEET_NAME: 'MailKatmanLog',
 
+  // 7) Google Drive Hafıza Yedek Dosya Adı (hafizaYedekle / hafizaGeriYukle)
+  DRIVE_BACKUP_FILENAME: 'MailKatman_Hafiza_Yedek.json',
+
   // =========================================================================
-  // KATEGORİ BAZLI OTOMATİK AKSİYONLAR (Varsayılan: Sadece Etiketle)
+  // KATEGORİ BAZLI OTOMATİK AKSİYONLAR (Varsayılan: Sadece Etiketle, VIP/Phishing Yıldızlı)
   // =========================================================================
   CATEGORY_ACTIONS: {
-    PERSONAL:          { archive: false, markRead: false, star: false },
-    SECURITY_OTP:      { archive: false, markRead: false, star: false },
+    VIP_PRIORITY:      { archive: false, markRead: false, star: true  },
     PHISHING_SUSPECT:  { archive: false, markRead: false, star: true  },
+    SECURITY_OTP:      { archive: false, markRead: false, star: false },
     GOVERNMENT:        { archive: false, markRead: false, star: false },
     HEALTH_MEDICAL:    { archive: false, markRead: false, star: false },
-    FINANCE_BANK:      { archive: false, markRead: false, star: false },
     INVOICES_RECEIPTS: { archive: false, markRead: false, star: false },
     CRYPTO_INVEST:     { archive: false, markRead: false, star: false },
+    FINANCE_BANK:      { archive: false, markRead: false, star: false },
     CARGO_TRACKING:    { archive: false, markRead: false, star: false },
-    SHOPPING_ORDERS:   { archive: false, markRead: false, star: false },
     FOOD_DELIVERY:     { archive: false, markRead: false, star: false },
     TRAVEL_FLIGHTS:    { archive: false, markRead: false, star: false },
     EVENTS_TICKETS:    { archive: false, markRead: false, star: false },
-    WORK_MEETINGS:     { archive: false, markRead: false, star: false },
+    SHOPPING_ORDERS:   { archive: false, markRead: false, star: false },
+    SUPPORT_TICKETS:   { archive: false, markRead: false, star: false },
     JOBS_CAREER:       { archive: false, markRead: false, star: false },
+    WORK_MEETINGS:     { archive: false, markRead: false, star: false },
     DEV_TECH:          { archive: false, markRead: false, star: false },
     AI_CLOUD_TOOLS:    { archive: false, markRead: false, star: false },
     EDUCATION:         { archive: false, markRead: false, star: false },
-    SUPPORT_TICKETS:   { archive: false, markRead: false, star: false },
     LEGAL_POLICY:      { archive: false, markRead: false, star: false },
     SUBSCRIPTIONS:     { archive: false, markRead: false, star: false },
     NEWS_NEWSLETTER:   { archive: false, markRead: false, star: false },
     PROMOTIONS:        { archive: false, markRead: false, star: false },
+    COLD_OUTREACH:     { archive: false, markRead: false, star: false },
     GAMING_MEDIA:      { archive: false, markRead: false, star: false },
     SOCIAL:            { archive: false, markRead: false, star: false },
+    PERSONAL:          { archive: false, markRead: false, star: false },
     SYSTEM_AUTO:       { archive: false, markRead: false, star: false }
   },
 
   // =========================================================================
-  // KATMAN 0: KİŞİSEL SABİTLEMELER & GELİŞMİŞ KURAL MOTORU (O(1))
+  // KATMAN 0: VIP, SABİTLEMELER, YOKSAYMA & GELİŞMİŞ KURAL MOTORU (O(1))
   // =========================================================================
-  // Büyük/küçük harf duyarsızdır.
+  // Asla kaçırmak istemediğin insanlar (anında VIP & Öncelikli + Yıldızlanır!):
+  VIP_SENDERS: [
+    // 'patron@sirketim.com',
+    // 'aile@gmail.com'
+  ],
+
+  VIP_DOMAINS: [
+    // 'en-onemli-musterim.com'
+  ],
+
   PINNED_SENDERS: {
-    // 'anne@gmail.com': 'PERSONAL',
     // 'muhasebe@sirketim.com': 'INVOICES_RECEIPTS'
   },
 
@@ -119,25 +146,13 @@ var MK_CONFIG = {
     // 'sirketim.com': 'WORK_MEETINGS'
   },
 
-  IGNORE_SENDERS: [
-    // 'dokunma@ornek.com'
-  ],
+  IGNORE_SENDERS: [],
+  IGNORE_DOMAINS: [],
 
-  IGNORE_DOMAINS: [
-    // 'yoksay.com'
-  ],
-
-  // Gelişmiş çoklu koşul kuralları (tüm verilen alanlar VE mantığıyla kontrol edilir):
-  // Desteklenen koşullar: fromContains, domainEquals, subjectContains, snippetContains,
-  //                       headerExists, attachmentExt
+  // Gelişmiş çoklu koşul kuralları:
+  // Koşullar: fromContains, domainEquals, subjectContains, snippetContains, headerExists, attachmentExt
   // Aksiyonlar: category (zorunlu), archive?, markRead?, star?
   CUSTOM_RULES: [
-    // Örnek:
-    // {
-    //   name: 'Acil Proje Mailleri',
-    //   subjectContains: '[ACIL]',
-    //   category: 'WORK_MEETINGS',
-    //   star: true
-    // }
+    // { name: 'Acil Proje', subjectContains: '[ACIL]', category: 'WORK_MEETINGS', star: true }
   ]
 };

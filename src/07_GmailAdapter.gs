@@ -1,14 +1,11 @@
 /**
- * MailKatman v2.0 — Modül 07: Sıfır-Kayıplı Çift Modlu Gmail Adaptörü
+ * MailKatman v3.0 — Modül 07: Sıfır-Kayıplı Çift Modlu Gmail Adaptörü + Parçalı Hafıza + İş Akışları
  *
- * v2.0 Düzeltmeleri ve Yenilikleri:
- * - Sıfır-Kayıplı Kuyruk (MK_PENDING_QUEUE): Burst veya timeout anında HİÇBİR mail kaybolmaz! (BUG #1 & #2 FIX)
- * - Çoklu başlık koruma (DKIM-Signature, Authentication-Results birleştirilir) (BUG #3 FIX)
- * - CacheService ile 6 saatlik etiket ID önbelleği (her dakika Labels.list() çağrılmaz!) (BUG #6 FIX)
- * - Kendi adresini (selfEmail) Sent öğrenmesinden ve gelen mail seçiminden hariç tutar (BUG #7 & #8 FIX)
- * - Ek dosya adlarını/MIME tiplerini payload'dan gövde indirmeden çıkarır
- * - Geri bildirim öğrenmesi (kullanıcının elle değiştirdiği etiketleri O(1) hafızaya kaydeder)
- * - Opsiyonel Google Sheets canlı denetim tablosu yazıcısı
+ * - 28 kategori + 3 iş akışı etiketi (Kara Delik, İlk Kez Yazan, Yanıt Bekleyen) + 6 saatlik CacheService önbelleği
+ * - Sıfır-Kayıplı Kuyruk (MK_PENDING_QUEUE) + historyId Delta Sync
+ * - multipart/mixed sıfır-gövde alan maskesiyle ek dosya taraması
+ * - Parçalı Dev Hafıza (MK_MEMORY — 54 shard, 15.000+ kayıt, tek RPC okuma/yazma)
+ * - SaneBlackHole, SaneNoReplies (Yanıt Bekleyen), Geri Bildirim & Domain Terfisi, Google Drive Yedek & Sheets Log
  */
 
 var MK_GMAIL = (function () {
@@ -35,13 +32,10 @@ var MK_GMAIL = (function () {
 
   var PROP_HISTORY_ID = 'MK_LAST_HISTORY_ID';
   var PROP_PENDING_QUEUE = 'MK_PENDING_QUEUE';
-  var PROP_CONTACTS = 'MK_REPLIED_CONTACTS';
   var PROP_CONTACTS_TS = 'MK_CONTACTS_UPDATED_AT';
-  var PROP_LEARNED_SENDERS = 'MK_LEARNED_SENDERS';
-  var PROP_SENDER_LAST_CAT = 'MK_SENDER_LAST_CAT';
   var PROP_STATS = 'MK_STATS_JSON';
   var PROP_DAILY_STATS = 'MK_DAILY_STATS_JSON';
-  var CACHE_LABELS_KEY = 'MK_LABEL_MAP_V2';
+  var CACHE_LABELS_KEY = 'MK_LABEL_MAP_V3';
 
   var cachedSelfEmail = null;
 
@@ -49,36 +43,22 @@ var MK_GMAIL = (function () {
     return typeof Gmail !== 'undefined' && Gmail && Gmail.Users && Gmail.Users.Messages;
   }
 
-  /**
-   * Aktif Gmail kullanıcısının kendi e-posta adresini güvenli biçimde döndürür (BUG #7 & #8 FIX).
-   */
   function getSelfEmail() {
     if (cachedSelfEmail !== null) return cachedSelfEmail;
     try {
       if (typeof Session !== 'undefined' && Session && Session.getActiveUser) {
         var e = Session.getActiveUser().getEmail();
-        if (e) {
-          cachedSelfEmail = String(e).toLowerCase();
-          return cachedSelfEmail;
-        }
+        if (e) { cachedSelfEmail = String(e).toLowerCase(); return cachedSelfEmail; }
       }
       if (hasAdvancedApi() && Gmail.Users.getProfile) {
         var p = Gmail.Users.getProfile('me');
-        if (p && p.emailAddress) {
-          cachedSelfEmail = String(p.emailAddress).toLowerCase();
-          return cachedSelfEmail;
-        }
+        if (p && p.emailAddress) { cachedSelfEmail = String(p.emailAddress).toLowerCase(); return cachedSelfEmail; }
       }
-    } catch (err) {
-      // Sessizce geç
-    }
+    } catch (err) {}
     cachedSelfEmail = '';
     return '';
   }
 
-  /**
-   * CacheService varsa güvenli okuma/yazma.
-   */
   function getCache() {
     return (typeof CacheService !== 'undefined' && CacheService && CacheService.getScriptCache)
       ? CacheService.getScriptCache()
@@ -86,15 +66,15 @@ var MK_GMAIL = (function () {
   }
 
   function invalidateLabelCache() {
-    try {
-      var c = getCache();
-      if (c) c.remove(CACHE_LABELS_KEY);
-    } catch (e) {}
+    try { var c = getCache(); if (c) c.remove(CACHE_LABELS_KEY); } catch (e) {}
+  }
+
+  function utf8ByteLength(str) {
+    return MK_MEMORY.utf8Bytes(str);
   }
 
   /**
-   * Tüm Katman/* etiketlerini (ve üst Katman klasörünü) oluşturur, renklerini ayarlar.
-   * Gmail API modunda etiket ID haritasını CacheService'te 6 saat önbellekler (BUG #6 FIX).
+   * Tüm 28 kategori + 3 iş akışı etiketini (Kara Delik, İlk Kez Yazan, Yanıt Bekleyen) oluşturur ve önbellekler.
    */
   function ensureAllLabels(forceRefresh) {
     var result = { byName: Object.create(null), byId: Object.create(null), ourLabelIds: Object.create(null) };
@@ -106,9 +86,7 @@ var MK_GMAIL = (function () {
           var cachedJson = cache.get(CACHE_LABELS_KEY);
           if (cachedJson) {
             var parsed = JSON.parse(cachedJson);
-            if (parsed && parsed.byName && parsed.ourLabelIds) {
-              return parsed;
-            }
+            if (parsed && parsed.byName && parsed.ourLabelIds) return parsed;
           }
         } catch (e) {}
       }
@@ -133,17 +111,13 @@ var MK_GMAIL = (function () {
         } catch (e) {}
       }
 
-      for (var j = 0; j < MK_TAXONOMY.IDS.length; j++) {
-        var catId = MK_TAXONOMY.IDS[j];
-        var cat = MK_TAXONOMY.CATEGORIES[catId];
-        var fullName = MK_TAXONOMY.getFullLabelName(catId);
-
+      function createApiLabelIfMissing(fullName, colorObj, markAsOursId) {
         if (!result.byName[fullName]) {
           var payload = {
             name: fullName,
             labelListVisibility: 'labelShow',
             messageListVisibility: 'show',
-            color: cat.color
+            color: colorObj
           };
           try {
             var created = Gmail.Users.Labels.create(payload, 'me');
@@ -151,19 +125,32 @@ var MK_GMAIL = (function () {
             result.byId[created.id] = fullName;
           } catch (errColor) {
             delete payload.color;
-            var fallbackCreated = Gmail.Users.Labels.create(payload, 'me');
-            result.byName[fullName] = fallbackCreated.id;
-            result.byId[fallbackCreated.id] = fullName;
+            var fb = Gmail.Users.Labels.create(payload, 'me');
+            result.byName[fullName] = fb.id;
+            result.byId[fb.id] = fullName;
           }
         }
-        var lid = result.byName[fullName];
-        result.ourLabelIds[lid] = catId;
+        if (markAsOursId && result.byName[fullName]) {
+          result.ourLabelIds[result.byName[fullName]] = markAsOursId;
+        }
+      }
+
+      for (var j = 0; j < MK_TAXONOMY.IDS.length; j++) {
+        var catId = MK_TAXONOMY.IDS[j];
+        var cat = MK_TAXONOMY.CATEGORIES[catId];
+        createApiLabelIfMissing(MK_TAXONOMY.getFullLabelName(catId), cat.color, catId);
+      }
+
+      for (var w = 0; w < MK_TAXONOMY.WORKFLOW_IDS.length; w++) {
+        var wfId = MK_TAXONOMY.WORKFLOW_IDS[w];
+        var wf = MK_TAXONOMY.WORKFLOW_LABELS[wfId];
+        // BLACKHOLE ve SCREENER bizim etiketlerimiz sayılır; AWAITING_REPLY ayrı bir takip etiketidir
+        var markId = (wfId === 'BLACKHOLE' || wfId === 'SCREENER') ? wfId : null;
+        createApiLabelIfMissing(MK_TAXONOMY.getWorkflowLabelName(wfId), wf.color, markId);
       }
 
       if (cache) {
-        try {
-          cache.put(CACHE_LABELS_KEY, JSON.stringify(result), 21600); // 6 saat
-        } catch (e) {}
+        try { cache.put(CACHE_LABELS_KEY, JSON.stringify(result), 21600); } catch (e) {}
       }
       return result;
     }
@@ -171,8 +158,7 @@ var MK_GMAIL = (function () {
     // Yedek Mod: Saf GmailApp
     var userLabels = GmailApp.getUserLabels();
     for (var u = 0; u < userLabels.length; u++) {
-      var uname = userLabels[u].getName();
-      result.byName[uname] = userLabels[u];
+      result.byName[userLabels[u].getName()] = userLabels[u];
     }
 
     var fbPrefix = MK_TAXONOMY.getActivePrefix();
@@ -183,17 +169,19 @@ var MK_GMAIL = (function () {
     for (var k = 0; k < MK_TAXONOMY.IDS.length; k++) {
       var cid = MK_TAXONOMY.IDS[k];
       var name = MK_TAXONOMY.getFullLabelName(cid);
-      if (!result.byName[name]) {
-        result.byName[name] = GmailApp.createLabel(name);
-      }
+      if (!result.byName[name]) result.byName[name] = GmailApp.createLabel(name);
       result.ourLabelIds[name] = cid;
+    }
+
+    for (var w2 = 0; w2 < MK_TAXONOMY.WORKFLOW_IDS.length; w2++) {
+      var wfid2 = MK_TAXONOMY.WORKFLOW_IDS[w2];
+      var wname = MK_TAXONOMY.getWorkflowLabelName(wfid2);
+      if (!result.byName[wname]) result.byName[wname] = GmailApp.createLabel(wname);
+      if (wfid2 === 'BLACKHOLE' || wfid2 === 'SCREENER') result.ourLabelIds[wname] = wfid2;
     }
     return result;
   }
 
-  /**
-   * Çoklu başlıkları (DKIM-Signature, Authentication-Results) kaybetmeden birleştirir (BUG #3 FIX).
-   */
   function headersArrayToMap(arr) {
     var map = Object.create(null);
     if (!arr) return map;
@@ -210,9 +198,6 @@ var MK_GMAIL = (function () {
     return map;
   }
 
-  /**
-   * Gmail API payload içindeki ek dosya adları ve MIME tiplerini (varsa) gövde indirmeden toplar.
-   */
   function extractAttachmentsFromPayload(payload, out) {
     if (!payload) return out;
     if (payload.filename && String(payload.filename).length > 0) {
@@ -228,7 +213,6 @@ var MK_GMAIL = (function () {
 
   function extractApiMetadata(msg) {
     var h = headersArrayToMap(msg.payload && msg.payload.headers);
-    var attachments = extractAttachmentsFromPayload(msg.payload, []);
     return {
       id: msg.id,
       threadId: msg.threadId,
@@ -240,22 +224,15 @@ var MK_GMAIL = (function () {
       subject: h['subject'] || '',
       snippet: msg.snippet || '',
       headers: h,
-      attachments: attachments
+      attachments: extractAttachmentsFromPayload(msg.payload, [])
     };
   }
 
-  /**
-   * BUG #15 FIX: Gmail API format='metadata' yanıtında payload.parts dönmez!
-   * Sadece Content-Type multipart/mixed veya multipart/related (ek dosyası olan ~%10 mail)
-   * olduğunda, alan maskesiyle (fields) SIFIR gövde baytı indirerek ek dosya adlarını alır!
-   */
   function enrichAttachmentsIfNeeded(meta) {
     if (!meta || !meta.id || !hasAdvancedApi()) return meta;
     if (meta.attachments && meta.attachments.length > 0) return meta;
     var ct = String((meta.headers && meta.headers['content-type']) || '').toLowerCase();
-    if (ct.indexOf('multipart/mixed') === -1 && ct.indexOf('multipart/related') === -1) {
-      return meta;
-    }
+    if (ct.indexOf('multipart/mixed') === -1 && ct.indexOf('multipart/related') === -1) return meta;
     try {
       var slim = Gmail.Users.Messages.get('me', meta.id, {
         format: 'full',
@@ -264,50 +241,10 @@ var MK_GMAIL = (function () {
       if (slim && slim.payload) {
         meta.attachments = extractAttachmentsFromPayload(slim.payload, []);
       }
-    } catch (e) {
-      // Kısıtlı mock veya geçici hata -> sessizce ek olmadan devam et
-    }
+    } catch (e) {}
     return meta;
   }
 
-  /**
-   * BUG #14 FIX: PropertiesService 9 KB sınırını UTF-8 bayt cinsinden (Türkçe 2 bayt!) ölçer.
-   */
-  function utf8ByteLength(str) {
-    var bytes = 0;
-    for (var i = 0; i < str.length; i++) {
-      var code = str.charCodeAt(i);
-      if (code < 0x80) bytes += 1;
-      else if (code < 0x800) bytes += 2;
-      else if (code >= 0xD800 && code <= 0xDBFF) { bytes += 4; i++; }
-      else bytes += 3;
-    }
-    return bytes;
-  }
-
-  /**
-   * Obje haritasını UTF-8 bayt limiti (8000 bayt) altına inene kadar en eski anahtarlardan kırparak kaydeder.
-   */
-  function safeSaveJsonMap(props, key, mapObj, maxBytes) {
-    var limit = maxBytes || 8000;
-    var keys = Object.keys(mapObj);
-    var ser = JSON.stringify(mapObj);
-    while (utf8ByteLength(ser) > limit && keys.length > 5) {
-      var dropCount = Math.max(1, Math.floor(keys.length * 0.15));
-      for (var i = 0; i < dropCount; i++) {
-        delete mapObj[keys[i]];
-      }
-      keys = Object.keys(mapObj);
-      ser = JSON.stringify(mapObj);
-    }
-    if (utf8ByteLength(ser) <= limit) {
-      props.setProperty(key, ser);
-    }
-  }
-
-  /**
-   * Bir yazışmada kullanıcının kendi gönderdiği yanıt yerine en son GELEN mesajı bulur (BUG #8 FIX).
-   */
   function getLatestIncomingMessage(thread) {
     var msgs = thread.getMessages();
     if (!msgs || msgs.length === 0) return null;
@@ -315,9 +252,7 @@ var MK_GMAIL = (function () {
     if (selfEmail) {
       for (var i = msgs.length - 1; i >= 0; i--) {
         var parsed = MK_DOMAINS.parseAddress(msgs[i].getFrom() || '');
-        if (parsed.email && parsed.email !== selfEmail) {
-          return msgs[i];
-        }
+        if (parsed.email && parsed.email !== selfEmail) return msgs[i];
       }
     }
     return msgs[msgs.length - 1];
@@ -341,9 +276,7 @@ var MK_GMAIL = (function () {
     }
 
     var plain = '';
-    try {
-      plain = (msg.getPlainBody() || '').substring(0, 360);
-    } catch (e) {}
+    try { plain = (msg.getPlainBody() || '').substring(0, 360); } catch (e) {}
 
     var attachments = [];
     try {
@@ -371,10 +304,7 @@ var MK_GMAIL = (function () {
     try {
       var gm = fallbackGmailMsg || GmailApp.getMessageById(messageId);
       if (!gm) return { plain: '', html: '' };
-      return {
-        plain: gm.getPlainBody() || '',
-        html: gm.getBody() || ''
-      };
+      return { plain: gm.getPlainBody() || '', html: gm.getBody() || '' };
     } catch (e) {
       return { plain: '', html: '' };
     }
@@ -389,15 +319,13 @@ var MK_GMAIL = (function () {
   }
 
   // ===========================================================================
-  // SIFIR-KAYIPLI BEKLEYEN KUYRUK (BUG #1 & #2 FIX)
+  // SIFIR-KAYIPLI BEKLEYEN KUYRUK + DELTA SYNC
   // ===========================================================================
   function loadPendingQueue() {
     try {
       var raw = PropertiesService.getScriptProperties().getProperty(PROP_PENDING_QUEUE);
       return raw ? JSON.parse(raw) : [];
-    } catch (e) {
-      return [];
-    }
+    } catch (e) { return []; }
   }
 
   function savePendingQueue(queue) {
@@ -406,16 +334,10 @@ var MK_GMAIL = (function () {
       props.deleteProperty(PROP_PENDING_QUEUE);
       return;
     }
-    // 9 KB limitini aşmamak için en fazla 250 bekleyen ID sakla
     var trimmed = queue.length > 250 ? queue.slice(0, 250) : queue;
     props.setProperty(PROP_PENDING_QUEUE, JSON.stringify(trimmed));
   }
 
-  /**
-   * SIFIR-KAYIPLI DELTA SYNC:
-   * 1) Önce bir önceki çalışmadan kalan kuyruk (MK_PENDING_QUEUE) varsa onu dahil eder.
-   * 2) historyId üzerinden yeni gelen TÜM mesajları toplar (maxCount'u aşsa bile kaybetmez, kuyruğa yazar!).
-   */
   function fetchNewMessageIdsViaApi(maxCount) {
     var props = PropertiesService.getScriptProperties();
     var lastHistoryId = props.getProperty(PROP_HISTORY_ID);
@@ -448,9 +370,7 @@ var MK_GMAIL = (function () {
           if (pageToken) opts.pageToken = pageToken;
 
           var resp = Gmail.Users.History.list('me', opts);
-          if (resp && resp.historyId) {
-            nextHistoryId = String(resp.historyId);
-          }
+          if (resp && resp.historyId) nextHistoryId = String(resp.historyId);
 
           var histories = (resp && resp.history) ? resp.history : [];
           for (var i = 0; i < histories.length; i++) {
@@ -477,7 +397,6 @@ var MK_GMAIL = (function () {
       }
     }
 
-    // İlk çalışma veya süresi dolmuş historyId
     mode = 'initial';
     var profile = Gmail.Users.getProfile('me');
     nextHistoryId = profile && profile.historyId ? String(profile.historyId) : null;
@@ -501,9 +420,6 @@ var MK_GMAIL = (function () {
     };
   }
 
-  /**
-   * Kararı uygular (Custom Rule aksiyon geçersiz kılması + kategori aksiyonları + silinmiş etiket kurtarma).
-   */
   function applyDecisionApi(threadId, decision, labelRegistry) {
     if (MK_CONFIG.DRY_RUN || decision.ignored) return;
 
@@ -527,6 +443,12 @@ var MK_GMAIL = (function () {
     if (doMarkRead) removeLabelIds.push('UNREAD');
     if (doStar) addLabelIds.push('STARRED');
 
+    // Eğer beklenen bir yanıt geldiyse "Yanıt Bekleyen" etiketini otomatik temizle!
+    var awaitName = MK_TAXONOMY.getWorkflowLabelName('AWAITING_REPLY');
+    if (awaitName && labelRegistry.byName[awaitName]) {
+      removeLabelIds.push(labelRegistry.byName[awaitName]);
+    }
+
     if (addLabelIds.length === 0 && removeLabelIds.length === 0) return;
 
     try {
@@ -535,7 +457,6 @@ var MK_GMAIL = (function () {
         removeLabelIds: removeLabelIds
       }, 'me', threadId);
     } catch (e) {
-      // Kullanıcı etiketi elle sildiyse önbelleği yenileyip bir kez daha dene
       invalidateLabelCache();
       var refreshed = ensureAllLabels(true);
       var retryAdd = [];
@@ -573,137 +494,114 @@ var MK_GMAIL = (function () {
   }
 
   // ===========================================================================
-  // GÖNDERİLENLERDEN KİŞİ ÖĞRENME (BUG #7 FIX: selfEmail hariç!)
+  // PARÇALI DEV HAFIZA ÖĞRENME MOTORLARI (Sent Kişiler + Geri Bildirim + Kara Delik + Yanıt Takip)
   // ===========================================================================
-  function refreshRepliedContacts() {
-    if (!MK_CONFIG.LEARN_REPLIED_CONTACTS) return {};
 
-    var contacts = Object.create(null);
-    var list = [];
-    var seen = Object.create(null);
+  /**
+   * Gönderilenler (Sent) klasöründen 250 yazışmaya kadar gerçek kişileri tarayıp
+   * 12-shard'lı MK_MEMORY içine kaydeder (3.500+ kişi kapasitesi!).
+   */
+  function refreshRepliedContacts(memorySession) {
+    if (!MK_CONFIG.LEARN_REPLIED_CONTACTS) return 0;
+    var mem = memorySession || MK_MEMORY.openSession();
     var selfEmail = getSelfEmail();
-    var maxContacts = MK_CONFIG.MAX_STORED_CONTACTS || 250;
+    var targetThreads = MK_CONFIG.SENT_SCAN_THREADS || 250;
+    var added = 0;
 
     try {
-      var sentThreads = GmailApp.search('in:sent', 0, 100);
-      for (var i = 0; i < sentThreads.length && list.length < maxContacts; i++) {
-        var msgs = sentThreads[i].getMessages();
-        for (var j = 0; j < msgs.length && list.length < maxContacts; j++) {
-          // Sadece kullanıcının KENDİ gönderdiği mesajların alıcılarını oku!
-          if (selfEmail) {
-            var fromParsed = MK_DOMAINS.parseAddress(msgs[j].getFrom() || '');
-            if (fromParsed.email && fromParsed.email !== selfEmail) continue;
-          }
+      var offset = 0;
+      var pageSize = 50;
+      while (offset < targetThreads) {
+        var sentThreads = GmailApp.search('in:sent', offset, pageSize);
+        if (!sentThreads || sentThreads.length === 0) break;
+        offset += sentThreads.length;
 
-          var recipients = (msgs[j].getTo() || '') + ',' + (msgs[j].getCc() || '');
-          var parts = recipients.split(',');
-          for (var p = 0; p < parts.length && list.length < maxContacts; p++) {
-            var parsed = MK_DOMAINS.parseAddress(parts[p]);
-            if (!parsed.email || parsed.email === selfEmail || seen[parsed.email]) continue;
-            if (MK_DOMAINS.lookupDomain(parsed.domain, parsed.rootDomain)) continue;
-            if (/^(noreply|no-reply|donotreply|support|destek|info|bilgi|billing|sales)$/.test(parsed.local)) continue;
-            seen[parsed.email] = true;
-            list.push(parsed.email);
-            contacts[parsed.email] = true;
+        for (var i = 0; i < sentThreads.length; i++) {
+          var msgs = sentThreads[i].getMessages();
+          for (var j = 0; j < msgs.length; j++) {
+            if (selfEmail) {
+              var fromParsed = MK_DOMAINS.parseAddress(msgs[j].getFrom() || '');
+              if (fromParsed.email && fromParsed.email !== selfEmail) continue;
+            }
+            var recipients = (msgs[j].getTo() || '') + ',' + (msgs[j].getCc() || '');
+            var parts = recipients.split(',');
+            for (var p = 0; p < parts.length; p++) {
+              var parsed = MK_DOMAINS.parseAddress(parts[p]);
+              if (!parsed.email || parsed.email === selfEmail) continue;
+              if (MK_DOMAINS.lookupDomain(parsed.domain, parsed.rootDomain)) continue;
+              if (/^(noreply|no-reply|donotreply|support|destek|info|bilgi|billing|sales)$/.test(parsed.local)) continue;
+              if (!mem.hasRepliedContact(parsed.email, parsed.baseEmail)) added++;
+              mem.addRepliedContact(parsed.email);
+            }
           }
         }
+        if (sentThreads.length < pageSize) break;
       }
 
-      var serialized = JSON.stringify(list);
-      while (utf8ByteLength(serialized) > 8000 && list.length > 10) {
-        list.pop();
-        serialized = JSON.stringify(list);
-      }
-
-      var props = PropertiesService.getScriptProperties();
-      props.setProperty(PROP_CONTACTS, serialized);
-      props.setProperty(PROP_CONTACTS_TS, String(Date.now()));
+      mem.flush();
+      PropertiesService.getScriptProperties().setProperty(PROP_CONTACTS_TS, String(Date.now()));
     } catch (e) {
       Logger.log('MailKatman: Kişi hafızası güncellenemedi: ' + e.message);
     }
-
-    return contacts;
+    return added;
   }
 
-  function loadRepliedContacts() {
-    var contacts = Object.create(null);
-    if (!MK_CONFIG.LEARN_REPLIED_CONTACTS) return contacts;
-
+  function ensureContactsFresh(memorySession) {
+    if (!MK_CONFIG.LEARN_REPLIED_CONTACTS) return;
     var props = PropertiesService.getScriptProperties();
     var lastTs = Number(props.getProperty(PROP_CONTACTS_TS) || '0');
-    var refreshMs = (MK_CONFIG.CONTACTS_REFRESH_HOURS || 24) * 3600 * 1000;
-
+    var refreshMs = (MK_CONFIG.CONTACTS_REFRESH_HOURS || 12) * 3600 * 1000;
     if (!lastTs || (Date.now() - lastTs) > refreshMs) {
-      return refreshRepliedContacts();
+      refreshRepliedContacts(memorySession);
     }
-
-    try {
-      var raw = props.getProperty(PROP_CONTACTS);
-      if (!raw) return contacts;
-      var arr = JSON.parse(raw);
-      for (var i = 0; i < arr.length; i++) {
-        contacts[arr[i]] = true;
-      }
-    } catch (e) {}
-    return contacts;
-  }
-
-  // ===========================================================================
-  // SIFIR-AI GERİ BİLDİRİM ÖĞRENMESİ (Kullanıcının Elle Düzelttiği Etiketler!)
-  // ===========================================================================
-  function loadLearnedSenders() {
-    var map = Object.create(null);
-    if (!MK_CONFIG.LEARN_FROM_USER_CORRECTIONS) return map;
-    try {
-      var raw = PropertiesService.getScriptProperties().getProperty(PROP_LEARNED_SENDERS);
-      if (!raw) return map;
-      var obj = JSON.parse(raw);
-      for (var k in obj) {
-        if (MK_TAXONOMY.CATEGORIES[obj[k]]) map[k] = obj[k];
-      }
-    } catch (e) {}
-    return map;
-  }
-
-  function saveSenderAssignments(senderCatUpdates) {
-    if (!MK_CONFIG.LEARN_FROM_USER_CORRECTIONS || !senderCatUpdates) return;
-    try {
-      var props = PropertiesService.getScriptProperties();
-      var raw = props.getProperty(PROP_SENDER_LAST_CAT);
-      var map = raw ? JSON.parse(raw) : {};
-      for (var email in senderCatUpdates) {
-        map[email] = senderCatUpdates[email];
-      }
-      var keys = Object.keys(map);
-      if (keys.length > 150) {
-        var trimmed = {};
-        for (var i = keys.length - 150; i < keys.length; i++) {
-          trimmed[keys[i]] = map[keys[i]];
-        }
-        map = trimmed;
-      }
-      safeSaveJsonMap(props, PROP_SENDER_LAST_CAT, map, 8000);
-    } catch (e) {}
   }
 
   /**
-   * Kullanıcının son 7 günde Gmail'de elle değiştirdiği Katman/* etiketlerini tarar:
-   * Eğer MailKatman bir göndericiyi X kategorisine koymuş ama kullanıcı Y'ye taşımışsa,
-   * deterministik hash tablosuna (MK_LEARNED_SENDERS) kaydeder!
+   * SaneBlackHole: Kullanıcının "Katman/Kara Delik" etiketine sürüklediği yazışmalardaki
+   * göndericileri kalıcı Kara Delik hafızasına alır ve yazışmaları arşivleyip okundu yapar!
    */
-  function learnFromUserCorrections() {
-    if (!MK_CONFIG.LEARN_FROM_USER_CORRECTIONS) return 0;
-
-    var props = PropertiesService.getScriptProperties();
-    var lastRaw = props.getProperty(PROP_SENDER_LAST_CAT);
-    if (!lastRaw) return 0;
-
-    var lastAssigned = JSON.parse(lastRaw);
-    var learned = loadLearnedSenders();
-    var newCount = 0;
+  function processBlackholeLabel(memorySession) {
+    if (!MK_CONFIG.BLACKHOLE_ENABLED) return 0;
+    var mem = memorySession || MK_MEMORY.openSession();
+    var bhName = MK_TAXONOMY.getWorkflowLabelName('BLACKHOLE');
+    var selfEmail = getSelfEmail();
+    var silenced = 0;
 
     try {
-      var threads = GmailApp.search('newer_than:7d', 0, 80);
+      var threads = GmailApp.search('label:"' + bhName + '" (in:inbox OR is:unread)', 0, 50);
+      for (var i = 0; i < threads.length; i++) {
+        var incoming = getLatestIncomingMessage(threads[i]);
+        if (!incoming) continue;
+        var addr = MK_DOMAINS.parseAddress(incoming.getFrom() || '');
+        if (!addr.email || addr.email === selfEmail) continue;
+
+        if (!mem.isBlackholed(addr.email, addr.baseEmail, '', '')) {
+          mem.addBlackhole(addr.email);
+          silenced++;
+        }
+        if (!MK_CONFIG.DRY_RUN) {
+          threads[i].markRead();
+          threads[i].moveToArchive();
+        }
+      }
+      if (silenced > 0) mem.flush();
+    } catch (e) {
+      Logger.log('MailKatman Kara Delik Hatası: ' + e.message);
+    }
+    return silenced;
+  }
+
+  /**
+   * Kullanıcı Geri Bildirimi & Screener Onayı + Otomatik Domain Terfisi (Sıfır AI!).
+   * Kullanıcının son 7 günde el ile değiştirdiği Katman/* etiketlerini parçalı hafızaya işler.
+   */
+  function learnFromUserCorrections(memorySession) {
+    if (!MK_CONFIG.LEARN_FROM_USER_CORRECTIONS) return 0;
+    var mem = memorySession || MK_MEMORY.openSession();
+    var learnedCount = 0;
+
+    try {
+      var threads = GmailApp.search('newer_than:7d', 0, 100);
       for (var i = 0; i < threads.length; i++) {
         var tLabels = threads[i].getLabels();
         var katmanCats = [];
@@ -711,47 +609,125 @@ var MK_GMAIL = (function () {
           var cid = MK_TAXONOMY.getCategoryIdFromLabelName(tLabels[l].getName());
           if (cid) katmanCats.push(cid);
         }
-        // Sadece kullanıcının tek bir net Katman etiketine taşıdığı yazışmalardan öğren
         if (katmanCats.length !== 1) continue;
 
         var incoming = getLatestIncomingMessage(threads[i]);
         if (!incoming) continue;
         var addr = MK_DOMAINS.parseAddress(incoming.getFrom() || '');
-        if (!addr.email || !lastAssigned[addr.email]) continue;
+        if (!addr.email) continue;
 
         var currentCat = katmanCats[0];
-        if (currentCat !== lastAssigned[addr.email] && learned[addr.email] !== currentCat) {
-          learned[addr.email] = currentCat;
-          lastAssigned[addr.email] = currentCat;
-          newCount++;
+        var prof = mem.getSenderProfile(addr.email, addr.baseEmail);
+        var prevLearned = mem.getLearnedCategory(addr.email, addr.baseEmail);
+
+        // Kullanıcı Screener'dan Kişisel'e taşıdıysa Screener onayını kaydet
+        if (currentCat === 'PERSONAL' && mem.getScreenerStatus(addr.email, addr.baseEmail) !== 1) {
+          mem.setScreenerStatus(addr.email, true);
+        }
+
+        if (prof && prof.lastCategory && currentCat !== prof.lastCategory && prevLearned !== currentCat) {
+          mem.setLearnedCategory(addr.email, currentCat, addr.rootDomain);
+          mem.recordIncoming(addr.email, currentCat);
+          learnedCount++;
         }
       }
+      if (learnedCount > 0) mem.flush();
+    } catch (e) {
+      Logger.log('MailKatman Geri Bildirim Hatası: ' + e.message);
+    }
+    return learnedCount;
+  }
 
-      if (newCount > 0) {
-        var keys = Object.keys(learned);
-        var maxL = MK_CONFIG.MAX_LEARNED_SENDERS || 200;
-        if (keys.length > maxL) {
-          var kept = {};
-          for (var k = keys.length - maxL; k < keys.length; k++) kept[keys[k]] = learned[keys[k]];
-          learned = kept;
+  /**
+   * SaneNoReplies (Yanıt Bekleyen Takip):
+   * Gönderdiğin maile FOLLOW_UP_MIN_DAYS gündür yanıt gelmediyse "Yanıt Bekleyen" etiketler;
+   * yanıt geldiyse etiketi otomatik kaldırır!
+   */
+  function syncAwaitingReplies() {
+    if (!MK_CONFIG.FOLLOW_UP_ENABLED) return { tagged: 0, cleared: 0 };
+    var selfEmail = getSelfEmail();
+    if (!selfEmail) return { tagged: 0, cleared: 0 };
+
+    var awaitName = MK_TAXONOMY.getWorkflowLabelName('AWAITING_REPLY');
+    var labelObj = GmailApp.getUserLabelByName(awaitName) || GmailApp.createLabel(awaitName);
+    var minDays = MK_CONFIG.FOLLOW_UP_MIN_DAYS || 3;
+    var maxDays = MK_CONFIG.FOLLOW_UP_MAX_DAYS || 14;
+    var tagged = 0;
+    var cleared = 0;
+
+    try {
+      // 1) Yeni yanıtsız giden mailleri bul
+      var sentThreads = GmailApp.search('in:sent older_than:' + minDays + 'd newer_than:' + maxDays + 'd -label:"' + awaitName + '"', 0, 40);
+      for (var i = 0; i < sentThreads.length; i++) {
+        var msgs = sentThreads[i].getMessages();
+        if (!msgs || msgs.length === 0) continue;
+        var last = msgs[msgs.length - 1];
+        var lastFrom = MK_DOMAINS.parseAddress(last.getFrom() || '');
+        if (lastFrom.email !== selfEmail) continue; // Karşı taraf zaten yanıtlamış
+
+        var lastTo = MK_DOMAINS.parseAddress(last.getTo() || '');
+        if (!lastTo.email || lastTo.email === selfEmail) continue;
+        if (/^(noreply|no-reply|donotreply)/.test(lastTo.local)) continue;
+
+        if (!MK_CONFIG.DRY_RUN) sentThreads[i].addLabel(labelObj);
+        tagged++;
+      }
+
+      // 2) Önceden etiketli olup artık yanıt gelmiş yazışmalardan etiketi kaldır
+      var existing = GmailApp.search('label:"' + awaitName + '"', 0, 40);
+      for (var j = 0; j < existing.length; j++) {
+        var emsgs = existing[j].getMessages();
+        if (!emsgs || emsgs.length === 0) continue;
+        var elast = emsgs[emsgs.length - 1];
+        var elastFrom = MK_DOMAINS.parseAddress(elast.getFrom() || '');
+        if (elastFrom.email && elastFrom.email !== selfEmail) {
+          if (!MK_CONFIG.DRY_RUN) existing[j].removeLabel(labelObj);
+          cleared++;
         }
-        safeSaveJsonMap(props, PROP_LEARNED_SENDERS, learned, 8000);
-        safeSaveJsonMap(props, PROP_SENDER_LAST_CAT, lastAssigned, 8000);
       }
     } catch (e) {
-      Logger.log('MailKatman: Geri bildirim taraması hatası: ' + e.message);
+      Logger.log('MailKatman Yanıt Bekleyen Hatası: ' + e.message);
     }
-
-    return newCount;
+    return { tagged: tagged, cleared: cleared };
   }
 
   // ===========================================================================
-  // OPSİYONEL GOOGLE SHEETS CANLI DENETİM TABLOSU
+  // GOOGLE DRIVE SINIRSIZ HAFIZA YEDEKLEME & GERİ YÜKLEME
+  // ===========================================================================
+  function backupMemoryToDrive(memorySession) {
+    if (typeof DriveApp === 'undefined') return null;
+    var mem = memorySession || MK_MEMORY.openSession();
+    var snap = mem.exportSnapshot();
+    var fname = MK_CONFIG.DRIVE_BACKUP_FILENAME || 'MailKatman_Hafiza_Yedek.json';
+    var content = JSON.stringify(snap);
+
+    var files = DriveApp.getFilesByName(fname);
+    if (files.hasNext()) {
+      var file = files.next();
+      file.setContent(content);
+      return file.getUrl();
+    }
+    var created = DriveApp.createFile(fname, content, 'application/json');
+    return created.getUrl();
+  }
+
+  function restoreMemoryFromDrive(memorySession) {
+    if (typeof DriveApp === 'undefined') return 0;
+    var fname = MK_CONFIG.DRIVE_BACKUP_FILENAME || 'MailKatman_Hafiza_Yedek.json';
+    var files = DriveApp.getFilesByName(fname);
+    if (!files.hasNext()) return 0;
+    var raw = files.next().getBlob().getDataAsString('UTF-8');
+    var snap = JSON.parse(raw);
+    var mem = memorySession || MK_MEMORY.openSession();
+    return mem.importSnapshot(snap);
+  }
+
+  // ===========================================================================
+  // GOOGLE SHEETS CANLI DENETİM TABLOSU & İSTATİSTİK KAYDI
   // ===========================================================================
   function appendAuditRowsToSheet(rows) {
     if (!MK_CONFIG.SHEETS_LOG_SPREADSHEET_ID || !rows || rows.length === 0) return;
     if (typeof SpreadsheetApp === 'undefined') return;
-
     try {
       var ss = SpreadsheetApp.openById(MK_CONFIG.SHEETS_LOG_SPREADSHEET_ID);
       var sheetName = MK_CONFIG.SHEETS_LOG_SHEET_NAME || 'MailKatmanLog';
@@ -771,9 +747,6 @@ var MK_GMAIL = (function () {
     }
   }
 
-  // ===========================================================================
-  // İSTATİSTİK & GÜNLÜK ÖZET KAYDI
-  // ===========================================================================
   function recordStats(batchStats) {
     try {
       var props = PropertiesService.getScriptProperties();
@@ -798,27 +771,36 @@ var MK_GMAIL = (function () {
       }
 
       var ser = JSON.stringify(stats);
-      while (utf8ByteLength(ser) > 8000 && stats.recentDecisions && stats.recentDecisions.length > 0) {
+      while (utf8ByteLength(ser) > 7600 && stats.recentDecisions && stats.recentDecisions.length > 0) {
         stats.recentDecisions.pop();
         ser = JSON.stringify(stats);
       }
-      if (utf8ByteLength(ser) <= 8200) {
-        props.setProperty(PROP_STATS, ser);
-      }
+      if (utf8ByteLength(ser) <= 8000) props.setProperty(PROP_STATS, ser);
 
-      // Günlük sayaç (gunlukOzetGonder için)
+      // Günlük özet istatistiği (+ 1-tıkla Abonelikten Çık link listesi ve Phishing uyarıları!)
       var today = new Date().toISOString().substring(0, 10);
       var dRaw = props.getProperty(PROP_DAILY_STATS);
-      var daily = dRaw ? JSON.parse(dRaw) : { date: today, total: 0, phishing: 0, byCategory: {} };
+      var daily = dRaw ? JSON.parse(dRaw) : { date: today, total: 0, phishing: 0, byCategory: {}, unsubs: [], alerts: [] };
       if (daily.date !== today) {
-        daily = { date: today, total: 0, phishing: 0, byCategory: {} };
+        daily = { date: today, total: 0, phishing: 0, byCategory: {}, unsubs: [], alerts: [] };
       }
       daily.total += batchStats.processed;
       daily.phishing += (batchStats.byCategory.PHISHING_SUSPECT || 0);
       for (var c2 in batchStats.byCategory) {
         daily.byCategory[c2] = (daily.byCategory[c2] || 0) + batchStats.byCategory[c2];
       }
-      props.setProperty(PROP_DAILY_STATS, JSON.stringify(daily));
+      if (batchStats.unsubs && batchStats.unsubs.length > 0) {
+        daily.unsubs = batchStats.unsubs.concat(daily.unsubs || []).slice(0, 20);
+      }
+      if (batchStats.alerts && batchStats.alerts.length > 0) {
+        daily.alerts = batchStats.alerts.concat(daily.alerts || []).slice(0, 10);
+      }
+      var dSer = JSON.stringify(daily);
+      while (utf8ByteLength(dSer) > 7600 && daily.unsubs.length > 0) {
+        daily.unsubs.pop();
+        dSer = JSON.stringify(daily);
+      }
+      if (utf8ByteLength(dSer) <= 8000) props.setProperty(PROP_DAILY_STATS, dSer);
     } catch (e) {}
   }
 
@@ -833,9 +815,7 @@ var MK_GMAIL = (function () {
   }
 
   function saveHistoryId(historyId) {
-    if (historyId) {
-      PropertiesService.getScriptProperties().setProperty(PROP_HISTORY_ID, String(historyId));
-    }
+    if (historyId) PropertiesService.getScriptProperties().setProperty(PROP_HISTORY_ID, String(historyId));
   }
 
   return {
@@ -858,10 +838,12 @@ var MK_GMAIL = (function () {
     applyDecisionApi: applyDecisionApi,
     applyDecisionFallback: applyDecisionFallback,
     refreshRepliedContacts: refreshRepliedContacts,
-    loadRepliedContacts: loadRepliedContacts,
-    loadLearnedSenders: loadLearnedSenders,
-    saveSenderAssignments: saveSenderAssignments,
+    ensureContactsFresh: ensureContactsFresh,
+    processBlackholeLabel: processBlackholeLabel,
     learnFromUserCorrections: learnFromUserCorrections,
+    syncAwaitingReplies: syncAwaitingReplies,
+    backupMemoryToDrive: backupMemoryToDrive,
+    restoreMemoryFromDrive: restoreMemoryFromDrive,
     appendAuditRowsToSheet: appendAuditRowsToSheet,
     recordStats: recordStats,
     getStats: getStats,
