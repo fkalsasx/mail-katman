@@ -1,7 +1,7 @@
 {
   "name": "mail-katman",
-  "version": "4.0.0",
-  "description": "Zero-AI, 100% early-exit, 9-layer Gmail engine (~17,500 emails/sec) with 35 colored labels, 300k+ 20x L1+L2 memory, Auto-Snooze, BlackHole, Screener, Cyrillic Phishing Shield & Live Playground — 24/7 free on Google Apps Script",
+  "version": "5.0.0",
+  "description": "Zero-AI Superhuman alternative for Gmail (~16k+ emails/sec): 7 Split Inboxes, 48 colored labels, 4-tier Snooze + Reply Cancel, Remind-Me + Auto-Draft, Inbox Zero Sweep, 300k+ 20x L1+L2 memory, 100% early exit & Cmd+K Playground — 24/7 free on Google Apps Script",
   "scripts": {
     "build": "node scripts/build.js",
     "test": "node tests/run_tests.js"

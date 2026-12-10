@@ -1,13 +1,13 @@
 /**
- * MailKatman v3.0 — Modül 06: 9 Katmanlı, Erken Çıkışlı, Sıfır Yapay Zeka Motoru
+ * MailKatman v5.0 (Superhuman Edition) — Modül 06: 9 Katmanlı, %100 Erken Çıkışlı, Split Inbox + İlişki Dosyalı Sıfır AI Motor
  *
  * Katman 0: Yoksayma, SaneBlackHole, VIP, Custom Rules, Pin, Öğrenilen Gönderici & Domain Tercihi (O(1))
- * Katman 1: Phishing Kalkanı (DMARC/SPF+DKIM, Marka Taklidi, Domain Taklidi, Punycode) + Feedback-ID + RFC Başlıkları
- * Katman 2: 950+ Domain (O(1)), TLD, Alt Domain, Bileşik Local-Part, Kalabalık CC & Gönderici Davranış Profili
+ * Katman 1: Phishing Kalkanı (DMARC/SPF+DKIM, Kiril/Yunan Homoglif, Marka/Domain Taklidi, Punycode) + Feedback-ID + RFC Başlıkları
+ * Katman 2: 915+ Domain (O(1)), TLD, Alt Domain, Bileşik Local-Part, Kalabalık CC & Gönderici Davranış Profili
  * Katman 3: Ek Dosya & MIME Parmak İzi (.exe/.js/.html/.zip+TLD, .ics, .pkpass, fatura/bilet .pdf)
- * Katman 4: Köşeli Parantez Etiketleri ([Security]...), 5 Dilli Aho-Corasick (720+ kalıp) + 10 Mikro-Regex + Cold Outreach
- * Katman 5: Alıntı Temizlemeli (stripQuotedText) Tembel Gövde/HTML Parmak İzi (sadece belirsiz ~%7 mail!)
- * Katman 6: Çakışma Çözücü (VIP > Phishing > Security > Intent > Cold Outreach > Brand) + Hey.com Screener Kapısı
+ * Katman 4: Köşeli Parantez Etiketleri ([Security]...), 5 Dilli Aho-Corasick (649+ kalıp) + Mikro-Regex Çıkarıcı + Cold Outreach
+ * Katman 5: Opsiyonel Alıntı Temizlemeli (stripQuotedText + HTML-only) Tembel Gövde Parmak İzi (STRICT_EARLY_EXIT=false ise)
+ * Katman 6: Çakışma Çözücü (VIP > Phishing > Security > Intent > Cold Outreach > Brand) + Screener + Superhuman Split Inbox & İlişki Dosyası
  */
 
 var MK_ENGINE = (function () {
@@ -54,7 +54,9 @@ var MK_ENGINE = (function () {
         pnr: null,
         tracking: null,
         amount: null,
-        hasImportantAttachment: false
+        hasImportantAttachment: false,
+        unsubscribeUrl: null,
+        oneClickUnsub: false
       },
       flags: {
         isBulk: false,
@@ -254,6 +256,8 @@ var MK_ENGINE = (function () {
     var normSubject = MK_AC.normalizeText(email.subject || '');
     var normSnippet = MK_AC.normalizeText(email.snippet || '');
     var unsubUrl = extractUnsubscribeUrl(headers['list-unsubscribe']);
+    state.extracted.unsubscribeUrl = unsubUrl || null;
+    state.extracted.oneClickUnsub = Boolean(headers['list-unsubscribe-post']);
 
     // =========================================================================
     // KATMAN 0: YOKSAYMA, KARA DELİK (BLACKHOLE), ÖZEL KURALLAR, PİN & HAFIZA
@@ -264,6 +268,7 @@ var MK_ENGINE = (function () {
         listContains(MK_CONFIG.IGNORE_DOMAINS, addr.rootDomain)) {
       return {
         ignored: true, category: null, label: null, secondaryCategory: null, secondaryLabel: null,
+        split: null, splitLabel: null, relationship: 'IGNORED', senderDossier: null,
         workflowLabel: null, score: 0, margin: 0, confidence: 100, urgency: 'LOW', extracted: state.extracted,
         stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl, actionOverride: null,
@@ -274,10 +279,12 @@ var MK_ENGINE = (function () {
 
     // SaneBlackHole: Kullanıcı bu göndericiyi daha önce Kara Delik'e attıysa anında sustur!
     if (MK_CONFIG.BLACKHOLE_ENABLED && mem && mem.isBlackholed(addr.email, addr.baseEmail, addr.domain, addr.rootDomain)) {
+      var bhSh = computeSuperhumanMeta('SYSTEM_AUTO', state, ctx, addr);
       return {
         ignored: false, category: 'SYSTEM_AUTO',
         label: MK_TAXONOMY.getWorkflowLabelName('BLACKHOLE'),
         secondaryCategory: null, secondaryLabel: null,
+        split: bhSh.split, splitLabel: null, relationship: 'BLOCKED', senderDossier: bhSh.senderDossier,
         workflowLabel: 'BLACKHOLE',
         score: 999, margin: 999, confidence: 100, urgency: 'LOW', extracted: state.extracted,
         stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
@@ -290,10 +297,12 @@ var MK_ENGINE = (function () {
 
     var customHit = matchCustomRules(email, addr, headers, normSubject, normSnippet, attachments);
     if (customHit) {
+      var crSh = computeSuperhumanMeta(customHit.category, state, ctx, addr);
       return {
         ignored: false, category: customHit.category,
         label: MK_TAXONOMY.getFullLabelName(customHit.category),
         secondaryCategory: null, secondaryLabel: null, workflowLabel: null,
+        split: crSh.split, splitLabel: crSh.splitLabel, relationship: crSh.relationship, senderDossier: crSh.senderDossier,
         score: 999, margin: 999, confidence: 100, urgency: computeUrgency(customHit.category), extracted: state.extracted,
         stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl,
@@ -308,10 +317,12 @@ var MK_ENGINE = (function () {
                     mapLookupCI(MK_CONFIG.PINNED_DOMAINS, addr.domain) ||
                     mapLookupCI(MK_CONFIG.PINNED_DOMAINS, addr.rootDomain);
     if (pinnedCat && MK_TAXONOMY.CATEGORIES[pinnedCat]) {
+      var pinSh = computeSuperhumanMeta(pinnedCat, state, ctx, addr);
       return {
         ignored: false, category: pinnedCat,
         label: MK_TAXONOMY.getFullLabelName(pinnedCat),
         secondaryCategory: null, secondaryLabel: null, workflowLabel: null,
+        split: pinSh.split, splitLabel: pinSh.splitLabel, relationship: pinSh.relationship, senderDossier: pinSh.senderDossier,
         score: 999, margin: 999, confidence: 100, urgency: computeUrgency(pinnedCat), extracted: state.extracted,
         stoppedAtLayer: 0, earlyExit: true, needsBodyInspection: false,
         unsubscribeUrl: unsubUrl, actionOverride: null,
@@ -665,6 +676,7 @@ var MK_ENGINE = (function () {
     // =========================================================================
     var decision = resolveDecision(state, ctx, addr);
     var needsBody = shouldInspectBody(state, decision);
+    var sh = computeSuperhumanMeta(decision.category, state, ctx, addr);
 
     return {
       ignored: false,
@@ -674,6 +686,10 @@ var MK_ENGINE = (function () {
         : MK_TAXONOMY.getFullLabelName(decision.category),
       secondaryCategory: decision.secondaryCategory,
       secondaryLabel: decision.secondaryCategory ? MK_TAXONOMY.getFullLabelName(decision.secondaryCategory) : null,
+      split: sh.split,
+      splitLabel: sh.splitLabel,
+      relationship: sh.relationship,
+      senderDossier: sh.senderDossier,
       workflowLabel: decision.workflowLabel || null,
       score: decision.score,
       margin: decision.margin,
@@ -863,6 +879,7 @@ var MK_ENGINE = (function () {
     }
 
     var finalDecision = resolveDecision(state, ctx, addr);
+    var sh5 = computeSuperhumanMeta(finalDecision.category, state, ctx, addr);
 
     return {
       ignored: false,
@@ -872,6 +889,10 @@ var MK_ENGINE = (function () {
         : MK_TAXONOMY.getFullLabelName(finalDecision.category),
       secondaryCategory: finalDecision.secondaryCategory,
       secondaryLabel: finalDecision.secondaryCategory ? MK_TAXONOMY.getFullLabelName(finalDecision.secondaryCategory) : null,
+      split: sh5.split,
+      splitLabel: sh5.splitLabel,
+      relationship: sh5.relationship,
+      senderDossier: sh5.senderDossier,
       workflowLabel: finalDecision.workflowLabel || null,
       score: finalDecision.score,
       margin: finalDecision.margin,
@@ -1012,6 +1033,38 @@ var MK_ENGINE = (function () {
     if (catId === 'PERSONAL' || catId === 'WORK_MEETINGS' || catId === 'JOBS_CAREER' ||
         catId === 'DEV_TECH' || catId === 'SUPPORT_TICKETS' || catId === 'FOOD_DELIVERY') return 'NORMAL';
     return 'LOW';
+  }
+
+  /**
+   * Superhuman Edition: 7 Split Inbox akışı + Sıfır-AI Gönderici İlişki Dosyası (Sender Dossier).
+   */
+  function computeSuperhumanMeta(catId, state, ctx, addr) {
+    var split = MK_TAXONOMY.getSplitForCategory(catId);
+    var splitLabel = MK_CONFIG.SUPERHUMAN_SPLIT_INBOX ? MK_TAXONOMY.getSplitLabelName(split) : null;
+    var mem = ctx && ctx.memory;
+    var prof = (mem && addr && addr.email) ? mem.getSenderProfile(addr.email, addr.baseEmail) : null;
+
+    var rel = 'FIRST_TIME_HUMAN';
+    if (catId === 'PHISHING_SUSPECT') rel = 'THREAT';
+    else if (state.flags.isVip || catId === 'VIP_PRIORITY') rel = 'VIP';
+    else if (catId === 'COLD_OUTREACH') rel = 'COLD_OUTREACH';
+    else if (state.flags.isRepliedContact || (prof && prof.replied >= 2)) rel = 'INNER_CIRCLE';
+    else if ((prof && prof.replied >= 1) || state.flags.isReplyThread) rel = 'KNOWN_CONTACT';
+    else if (state.flags.isBulk || state.flags.isAutomated || state.flags.isKnownBrand) rel = 'AUTOMATED_BRAND';
+
+    return {
+      split: split,
+      splitLabel: splitLabel,
+      relationship: rel,
+      senderDossier: {
+        email: (addr && addr.email) || '',
+        displayName: (addr && addr.displayName) || '',
+        domain: (addr && addr.rootDomain) || '',
+        relationship: rel,
+        receivedCount: prof ? (prof.received || 0) : 0,
+        repliedCount: prof ? (prof.replied || 0) : 0
+      }
+    };
   }
 
   function shouldInspectBody(state, decision) {

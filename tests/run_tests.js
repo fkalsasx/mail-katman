@@ -540,14 +540,227 @@ gasSb.gunlukBakimYap();
 
 const awaitClearedCall = mockModifies.find(m => m.threadId === 'bt_await' && m.removeLabelIds && m.removeLabelIds.length === 1);
 
-assertCheck('E2E: 35 etiket (1 üst + 28 kategori + 6 iş akışı) oluşturuldu', mockLabels.length === 35, `got=${mockLabels.length}`);
-assertCheck('E2E: 35 etiketin TAMAMI renkli (üst klasör dahil!)', mockLabels.filter(l => l.color && l.color.backgroundColor).length === 35);
+assertCheck('E2E: 48 etiket (2 üst + 28 kategori + 7 Superhuman Split + 11 iş akışı) oluşturuldu', mockLabels.length === 48, `got=${mockLabels.length}`);
+assertCheck('E2E: 48 etiketin TAMAMI renkli (üst klasörler & Split Inbox dahil!)', mockLabels.filter(l => l.color && l.color.backgroundColor).length === 48);
 assertCheck('E2E: Mevcut 3 renksiz/yanlış renkli etiket patch() ile düzeltildi, 2. turda 0 gereksiz patch', patchedOnSetup === 3 && patchedOnSecond === 0, `p1=${patchedOnSetup} p2=${patchedOnSecond}`);
 assertCheck('E2E ROUND-5 FIX: 429 hız sınırında kalan 4 mail kuyruğa geri alındı ve 2. turda SIFIR KAYIPLA işlendi', queuedAfter429 === 4 && queuedAfterRetry === 0 && mockModifies.filter(m => m.threadId.startsWith('bt') && m.threadId !== 'bt_await').length === 5);
 assertCheck('E2E ROUND-5 FIX: Zaten etiketli yazışmaya yanıt gelince "Yanıt Bekleyen" otomatik temizlendi', !!awaitClearedCall);
 assertCheck('E2E v4.0 AUTO-SNOOZE: Yazışma otomatik uyutulup arşivlendi, +2s erken uyanmadı, +36s Inbox/UNREAD uyandırıldı', mockSnoozeArchived === 1 && snEarly.woken === 0 && sn2.woken === 1 && mockSnoozeWokenInbox === 1 && mockSnoozeWokenUnread === 1);
 assertCheck('E2E: Google Sheets denetim tablosuna 5 satır yazıldı', mockSheetRows.length === 5);
 assertCheck('E2E: Zengin HTML Günlük Özet + Abonelikten Çık linki yollandı', mockSentEmails.length === 1 && mockSentEmails[0].opts.htmlBody.includes('aposto.com/unsub'));
+
+// ============================================================================
+// 5. SUPERHUMAN EDITION KALESİ (7 Split, İlişki Dosyası, 4-Kademe Snooze, Remind-Me + Oto-Taslak, Sweep, Radar)
+// ============================================================================
+console.log('=== 5. SUPERHUMAN EDITION KALESİ (Split Inbox, Remind-Me, 4-Kademe Snooze, Sweep, Radar) ===');
+
+// 5a. 7 Split Inbox renk/kod/TR-EN bütünlüğü ve 28 kategorinin tamamının geçerli Split'e eşleşmesi
+assertCheck('Superhuman: 7 Split Inbox akışı tanımlı ve tamamı geçerli hex renkli',
+  MK_TAXONOMY.SPLIT_IDS.length === 7 && MK_TAXONOMY.SPLIT_IDS.every(sid => /^#[0-9a-f]{6}$/i.test(MK_TAXONOMY.SPLITS[sid].color.backgroundColor)));
+assertCheck('Superhuman: 11 renkli iş akışı etiketi tanımlı (4 Snooze + 2 Remind-Me + Takip + Kara Delik + Screener + Yanıt + Ek)',
+  MK_TAXONOMY.WORKFLOW_IDS.length === 11 && MK_TAXONOMY.WORKFLOW_IDS.every(wid => /^#[0-9a-f]{6}$/i.test(MK_TAXONOMY.WORKFLOW_LABELS[wid].color.backgroundColor)));
+
+for (const catId of MK_TAXONOMY.IDS) {
+  const spId = MK_TAXONOMY.getSplitForCategory(catId);
+  assertCheck(`Superhuman Split eşleşmesi: ${catId} -> ${spId}`, Boolean(MK_TAXONOMY.SPLITS[spId]));
+}
+
+// 5b. Gönderici İlişki Dosyası (Sender Relationship Dossier) & RFC 8058 One-Click Unsub
+const shVip = MK_ENGINE.classify({ from: 'Patron <patron@onemli.io>', subject: 'Yarın konuşalım', snippet: 'Acil görüşelim', headers: {} }, { memory: testMem });
+const shPhish = MK_ENGINE.classify({ from: 'G\u0430r\u0430nti <x@evil.xyz>', subject: 'Hesabınız bloke', snippet: 'Doğrulayın', headers: { 'authentication-results': 'dmarc=fail' } }, { memory: testMem });
+const shFriend = MK_ENGINE.classify({ from: 'Mert Kaya <mert.kaya@gmail.com>', subject: 'Ynt: Kahve', snippet: 'Tamam 8de buluşalım!', headers: { 'in-reply-to': '<x@gmail.com>' } }, { memory: testMem });
+const shCold = MK_ENGINE.classify({ from: 'Alex <alex@growthscale.io>', subject: 'Quick question', snippet: 'Saw your profile on LinkedIn. Book a 15-minute call on calendly.com/alex!', headers: {} }, { memory: testMem });
+const shNews = MK_ENGINE.classify({ from: 'TLDR <dan@tldrnewsletter.com>', subject: 'TLDR Tech', snippet: 'Daily digest', headers: { 'list-unsubscribe': '<https://tldr.tech/unsub>', 'list-unsubscribe-post': 'List-Unsubscribe=One-Click' } }, { memory: testMem });
+const shCal = MK_ENGINE.classify({ from: 'Calendar <calendar-notification@google.com>', subject: 'Invitation: Sync', snippet: 'Google Meet link', headers: {}, attachments: [{ filename: 'invite.ics', mimeType: 'text/calendar' }] }, { memory: testMem });
+const shCode = MK_ENGINE.classify({ from: 'GitHub <notifications@github.com>', subject: 'Re: [org/repo] PR #9', snippet: 'Approved merge', headers: { 'x-github-reason': 'subscribed' } }, { memory: testMem });
+
+assertCheck('Superhuman Split & Dossier: VIP -> SPLIT_VIP + VIP', shVip.split === 'SPLIT_VIP' && shVip.relationship === 'VIP');
+assertCheck('Superhuman Split & Dossier: Kiril Phishing -> SPLIT_VIP + THREAT', shPhish.split === 'SPLIT_VIP' && shPhish.relationship === 'THREAT');
+assertCheck('Superhuman Split & Dossier: Arkadaş -> SPLIT_PEOPLE + INNER_CIRCLE', shFriend.split === 'SPLIT_PEOPLE' && shFriend.relationship === 'INNER_CIRCLE');
+assertCheck('Superhuman Split & Dossier: Soğuk Satış -> SPLIT_NOTIFICATIONS + COLD_OUTREACH', shCold.split === 'SPLIT_NOTIFICATIONS' && shCold.relationship === 'COLD_OUTREACH');
+assertCheck('Superhuman Split & Dossier: Bülten -> SPLIT_NEWS + RFC 8058 1-Click Unsub', shNews.split === 'SPLIT_NEWS' && shNews.extracted.oneClickUnsub === true && shNews.extracted.unsubscribeUrl === 'https://tldr.tech/unsub');
+assertCheck('Superhuman Split: Takvim (.ics) -> SPLIT_CALENDAR', shCal.split === 'SPLIT_CALENDAR');
+assertCheck('Superhuman Split: GitHub PR -> SPLIT_DOCS_CODE', shCode.split === 'SPLIT_DOCS_CODE');
+
+// 5c. 4-Kademeli Superhuman Snooze takvim zamanı determinizmi (computeSnoozeWakeTime)
+const wedMorning = new Date(2026, 11, 9, 10, 30, 0, 0).getTime();   // Çarşamba 10:30
+const wedNight   = new Date(2026, 11, 9, 20, 15, 0, 0).getTime();   // Çarşamba 20:15
+const satNoon    = new Date(2026, 11, 12, 14, 0, 0, 0).getTime();   // Cumartesi 14:00
+const friNoon    = new Date(2026, 11, 11, 12, 0, 0, 0).getTime();   // Cuma 12:00
+const monMorning = new Date(2026, 11, 14, 9, 0, 0, 0).getTime();    // Pazartesi 09:00
+
+const wakeEveSameDay = new Date(gasSb.MK_GMAIL.computeSnoozeWakeTime('SNOOZE_EVENING', wedMorning));
+const wakeEveNextDay = new Date(gasSb.MK_GMAIL.computeSnoozeWakeTime('SNOOZE_EVENING', wedNight));
+const wakeTom        = new Date(gasSb.MK_GMAIL.computeSnoozeWakeTime('SNOOZE_TOMORROW', wedMorning));
+const wakeWkndFromWed = new Date(gasSb.MK_GMAIL.computeSnoozeWakeTime('SNOOZE_WEEKEND', wedMorning));
+const wakeWkndFromSat = new Date(gasSb.MK_GMAIL.computeSnoozeWakeTime('SNOOZE_WEEKEND', satNoon));
+const wakeNextWkFri   = new Date(gasSb.MK_GMAIL.computeSnoozeWakeTime('SNOOZE_NEXT_WEEK', friNoon));
+const wakeNextWkMon   = new Date(gasSb.MK_GMAIL.computeSnoozeWakeTime('SNOOZE_NEXT_WEEK', monMorning));
+
+assertCheck('Superhuman Snooze-Akşam (10:30 -> aynı gün 18:00)', wakeEveSameDay.getDate() === 9 && wakeEveSameDay.getHours() === 18);
+assertCheck('Superhuman Snooze-Akşam (20:15 -> ertesi gün 18:00)', wakeEveNextDay.getDate() === 10 && wakeEveNextDay.getHours() === 18);
+assertCheck('Superhuman Snooze-Yarın (Çarşamba -> Perşembe 08:00)', wakeTom.getDate() === 10 && wakeTom.getHours() === 8);
+assertCheck('Superhuman Snooze-HaftaSonu (Çarşamba -> Cumartesi 10:00)', wakeWkndFromWed.getDay() === 6 && wakeWkndFromWed.getDate() === 12 && wakeWkndFromWed.getHours() === 10);
+assertCheck('Superhuman Snooze-HaftaSonu (Cumartesi 14:00 -> gelecek Cumartesi 10:00)', wakeWkndFromSat.getDay() === 6 && wakeWkndFromSat.getDate() === 19 && wakeWkndFromSat.getHours() === 10);
+assertCheck('Superhuman Snooze-Haftaya (Cuma -> Pazartesi 08:00)', wakeNextWkFri.getDay() === 1 && wakeNextWkFri.getDate() === 14 && wakeNextWkFri.getHours() === 8);
+assertCheck('Superhuman Snooze-Haftaya (Pazartesi 09:00 -> gelecek Pazartesi 08:00)', wakeNextWkMon.getDay() === 1 && wakeNextWkMon.getDate() === 21 && wakeNextWkMon.getHours() === 8);
+
+// 5d. Superhuman Remind-Me (Hatırlat-2Gün / 5Gün) + Oto-Taslak + Yanıt Gelirse Sessiz İptal + Inbox Zero Auto-Archive + Sweep + Radar + superhumanModunuAc!
+const shStore = Object.create(null);
+const shModifies = [];
+const shDrafts = [];
+const shSent = [];
+let shSweptCount = 0;
+
+const shThreadState = {
+  th_rem_noreply: { id: 'th_rem_noreply', inInbox: true, unread: false, labels: ['Katman/Hatırlat-2Gün'], msgs: [{ getFrom: () => 'ben@gmail.com', isDraft: () => false }] },
+  th_rem_hasdraft: { id: 'th_rem_hasdraft', inInbox: true, unread: false, labels: ['Katman/Hatırlat-2Gün'], msgs: [{ getFrom: () => 'ben@gmail.com', isDraft: () => false }, { getFrom: () => 'ben@gmail.com', isDraft: () => true }] },
+  th_rem_replied: { id: 'th_rem_replied', inInbox: true, unread: false, labels: ['Katman/Hatırlat-5Gün', 'Katman/Yanıt Bekleyen'], msgs: [{ getFrom: () => 'ben@gmail.com', isDraft: () => false }, { getFrom: () => 'Müşteri <musteri@firma.com>', isDraft: () => false }] }
+};
+
+function makeShThread(st) {
+  return {
+    getId: () => st.id,
+    isInInbox: () => st.inInbox,
+    moveToArchive: () => { st.inInbox = false; },
+    moveToInbox: () => { st.inInbox = true; },
+    markUnread: () => { st.unread = true; },
+    markRead: () => { st.unread = false; },
+    getMessages: () => st.msgs,
+    addLabel: (l) => { if (!st.labels.includes(l.getName())) st.labels.push(l.getName()); },
+    removeLabel: (l) => { st.labels = st.labels.filter(x => x !== l.getName()); },
+    createDraftReply: (body) => { shDrafts.push({ threadId: st.id, body }); }
+  };
+}
+
+const shLabels = [];
+const shSb = createSandbox({
+  Logger: { log() {} },
+  Session: { getActiveUser: () => ({ getEmail: () => 'ben@gmail.com' }) },
+  LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+  CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) },
+  PropertiesService: {
+    getScriptProperties: () => ({
+      getProperty: (k) => shStore[k] || null,
+      getProperties: () => ({ ...shStore }),
+      setProperty: (k, v) => { shStore[k] = String(v); },
+      setProperties: (m) => { for (const k in m) shStore[k] = String(m[k]); },
+      deleteProperty: (k) => { delete shStore[k]; }
+    })
+  },
+  ScriptApp: {
+    getProjectTriggers: () => [],
+    deleteTrigger: () => {},
+    newTrigger: () => ({ timeBased: () => ({ everyMinutes: () => ({ create() {} }), atHour: () => ({ everyDays: () => ({ create() {} }) }) }) })
+  },
+  GmailApp: {
+    getUserLabelByName: (name) => ({ getName: () => name }),
+    createLabel: (name) => ({ getName: () => name }),
+    getThreadById: (id) => (shThreadState[id] ? makeShThread(shThreadState[id]) : null),
+    search: (q) => {
+      if (q.indexOf('label:"Katman/Hatırlat-2Gün"') !== -1) {
+        return [shThreadState.th_rem_noreply, shThreadState.th_rem_hasdraft]
+          .filter(st => st.labels.includes('Katman/Hatırlat-2Gün'))
+          .map(makeShThread);
+      }
+      if (q.indexOf('label:"Katman/Hatırlat-5Gün"') !== -1) {
+        return [shThreadState.th_rem_replied]
+          .filter(st => st.labels.includes('Katman/Hatırlat-5Gün'))
+          .map(makeShThread);
+      }
+      if (q.indexOf('OR unsubscribe') !== -1) {
+        return [
+          { getMessages: () => [{ getFrom: () => 'Substack <news@substack.com>', getHeader: (h) => h === 'List-Unsubscribe' ? '<https://substack.com/unsub>' : (h === 'List-Unsubscribe-Post' ? 'List-Unsubscribe=One-Click' : '') }] },
+          { getMessages: () => [{ getFrom: () => 'Substack <news@substack.com>', getHeader: (h) => h === 'List-Unsubscribe' ? '<https://substack.com/unsub>' : (h === 'List-Unsubscribe-Post' ? 'List-Unsubscribe=One-Click' : '') }] },
+          { getMessages: () => [{ getFrom: () => 'Deals <promo@shop.com>', getHeader: (h) => h === 'List-Unsubscribe' ? '<https://shop.com/optout>' : '' }] }
+        ];
+      }
+      if (q.indexOf('older_than:') !== -1 || q.indexOf('before:') !== -1) {
+        return [{ markRead: () => {}, moveToArchive: () => { shSweptCount++; } }];
+      }
+      return [];
+    },
+    sendEmail: (to, subj, body, opts) => { shSent.push({ to, subj, body, opts }); }
+  },
+  Gmail: {
+    Users: {
+      getProfile: () => ({ historyId: '50000', emailAddress: 'ben@gmail.com' }),
+      Labels: {
+        list: () => ({ labels: shLabels }),
+        create: (payload) => { const o = { id: 'SL_' + (shLabels.length + 1), name: payload.name, color: payload.color }; shLabels.push(o); return o; },
+        patch: () => ({})
+      },
+      History: { list: () => ({ historyId: '50000', history: [] }) },
+      Messages: { list: () => ({ messages: [] }), get: () => null },
+      Threads: { modify: (body, u, tid) => { shModifies.push({ tid, ...body }); } }
+    }
+  }
+});
+
+// 1) superhumanModunuAc(): 48 renkli etiket + Gmail Çoklu Gelen Kutusu Kurulum Kartı maili!
+shSb.superhumanModunuAc();
+assertCheck('Superhuman 1-Tık Kurulum: 48 renkli etiket + Kurulum Kartı maili yollandı',
+  shLabels.length === 48 && shSent.some(e => e.opts && e.opts.htmlBody && e.opts.htmlBody.includes('is:inbox label:"Split/VIP"') && e.opts.htmlBody.includes('Klavye Kısayolları')));
+
+// 2) Superhuman Inbox Zero Auto-Archive + VIP Star + SUPERHUMAN_SPLITS_ONLY!
+const shReg = shSb.MK_GMAIL.ensureAllLabels(false);
+shSb.MK_CONFIG.SUPERHUMAN_INBOX_ZERO_MODE = true;
+const decNews = shSb.MK_ENGINE.classify({ from: 'Aposto <news@aposto.com>', subject: 'Gündem Bülteni', snippet: 'Haftalık özet', headers: { 'list-unsubscribe': '<https://aposto.com/u>' } }, {});
+const decVip = shSb.MK_ENGINE.classify({ from: 'Steam <noreply@steampowered.com>', subject: 'Steam Guard code', snippet: 'Code: 991822', headers: {} }, {});
+shSb.MK_GMAIL.applyDecisionApi('t_news_iz', decNews, shReg);
+shSb.MK_GMAIL.applyDecisionApi('t_vip_iz', decVip, shReg);
+const modNews = shModifies.find(m => m.tid === 't_news_iz');
+const modVip = shModifies.find(m => m.tid === 't_vip_iz');
+assertCheck('Superhuman Inbox Zero: SPLIT_NEWS otomatik arşivlendi + Split/Bülten etiketi aldı',
+  modNews && modNews.removeLabelIds.includes('INBOX') && modNews.addLabelIds.includes(shReg.byName['Split/Bülten & Pazarlama']));
+assertCheck('Superhuman VIP Fast-Lane: SPLIT_VIP Gelen Kutusunda kaldı + STARRED + Split/VIP aldı',
+  modVip && !modVip.removeLabelIds.includes('INBOX') && modVip.addLabelIds.includes('STARRED') && modVip.addLabelIds.includes(shReg.byName['Split/VIP']));
+
+shSb.MK_CONFIG.SUPERHUMAN_SPLITS_ONLY = true;
+shSb.MK_GMAIL.applyDecisionApi('t_splits_only', decVip, shReg);
+const modSplitsOnly = shModifies.find(m => m.tid === 't_splits_only');
+assertCheck('Superhuman Minimalist Mod (SPLITS_ONLY): Yalnızca Split/VIP eklendi (28 alt klasör eklenmedi)',
+  modSplitsOnly && modSplitsOnly.addLabelIds.includes(shReg.byName['Split/VIP']) && !modSplitsOnly.addLabelIds.includes(shReg.byName['Katman/Güvenlik & OTP']));
+shSb.MK_CONFIG.SUPERHUMAN_SPLITS_ONLY = false;
+
+// 3) Superhuman Remind-Me (Hatırlat-2Gün/5Gün) yaşam döngüsü + Oto-Takip Taslağı + Yanıtla İptal!
+// Not: superhumanModunuAc()->mailleriAyir() ilk taramada 3 hatırlatmayı zaten otomatik planlayıp arşivledi!
+const remBase = Date.now();
+const rEarly = shSb.MK_GMAIL.processRemindMeWorkflow(null, remBase + 12 * 3600 * 1000);
+const allArchivedBeforeWake = !shThreadState.th_rem_noreply.inInbox && !shThreadState.th_rem_hasdraft.inInbox && !shThreadState.th_rem_replied.inInbox;
+const rDue2d = shSb.MK_GMAIL.processRemindMeWorkflow(null, remBase + 72 * 3600 * 1000);
+const rDue5d = shSb.MK_GMAIL.processRemindMeWorkflow(null, remBase + 150 * 3600 * 1000);
+
+assertCheck('Superhuman Remind-Me Planlama: 3 yazışma otomatik kaydedilip arşivlendi, +12 saatte erken tetiklenmedi',
+  allArchivedBeforeWake && rEarly.triggered === 0 && rEarly.cancelled === 0,
+  `archivedBeforeWake=${allArchivedBeforeWake} early=${JSON.stringify(rEarly)}`);
+assertCheck('Superhuman Remind-Me (Yanıt Yok): Inbox/UNREAD uyandırıldı, Takip Gerekli eklendi, 1 hazır takip taslağı oluşturuldu (çift taslak yok!)',
+  rDue2d.triggered === 2 && rDue2d.draftsCreated === 1 &&
+  shThreadState.th_rem_noreply.inInbox === true && shThreadState.th_rem_noreply.unread === true &&
+  shThreadState.th_rem_noreply.labels.includes('Katman/Takip Gerekli') && !shThreadState.th_rem_noreply.labels.includes('Katman/Hatırlat-2Gün') &&
+  shDrafts.length === 1 && shDrafts[0].threadId === 'th_rem_noreply',
+  `due2d=${JSON.stringify(rDue2d)} drafts=${shDrafts.length}`);
+assertCheck('Superhuman Remind-Me (Karşı Taraf Yanıtlamış): Sessizce iptal edildi, uyandırılmadı, taslak açılmadı!',
+  rDue5d.cancelled === 1 && rDue5d.triggered === 0 && !shThreadState.th_rem_replied.labels.includes('Katman/Hatırlat-5Gün') && !shThreadState.th_rem_replied.inInbox,
+  `due5d=${JSON.stringify(rDue5d)} labels=${shThreadState.th_rem_replied.labels}`);
+
+// 4) Superhuman Yanıtla Erteleme & Hatırlatma Otomatik İptali (O(1) Memory Clear)
+const cancelMem = shSb.MK_MEMORY.openSession();
+cancelMem.scheduleSnooze('th_reply_cancel', remBase + 86400000, 'SNOOZE_TOMORROW');
+cancelMem.scheduleReminder('th_reply_cancel', remBase + 172800000, 'REMIND_2D', 1);
+cancelMem.flush();
+shSb.MK_GMAIL.applyDecisionApi('th_reply_cancel', decVip, shReg, cancelMem);
+assertCheck('Superhuman Akıllı Yanıt İptali: Gelen yanıtta aktif Snooze & Remind-Me hafızadan anında silindi',
+  !cancelMem.hasSnooze('th_reply_cancel') && !cancelMem.hasReminder('th_reply_cancel'));
+
+// 5) Superhuman Sweep (inboxZeroTemizle) & Abonelik Radarı (abonelikRaporu)
+const sweepRes = shSb.inboxZeroTemizle();
+const radarRes = shSb.abonelikRaporu();
+assertCheck('Superhuman Sweep (inboxZeroTemizle): 6 kural tarandı ve 6 eski gürültülü yazışma arşive süpürüldü',
+  sweepRes.swept === 6 && shSweptCount === 6);
+assertCheck('Superhuman Abonelik Radarı (abonelikRaporu): Frekansa göre sıralı (Substack x2 RFC8058 1-Click üstte) + HTML rapor yollandı',
+  radarRes.length === 2 && radarRes[0].email === 'news@substack.com' && radarRes[0].count === 2 && radarRes[0].oneClick === true &&
+  shSent.some(e => e.subj.includes('Abonelik Radarı') && e.opts.htmlBody.includes('RFC 8058 1-Tık')));
 
 // 🔥 20x ÇİFT KATMANLI (L1 + L2) 30.000 KAYITLIK DEV HAFIZA STRES TESTİ!
 const l1Store = Object.create(null);
@@ -595,7 +808,7 @@ assertCheck('20x HAFIZA L1->L2 TAŞMA & GERİ OKUMA: Taşan hot0, sıcak hot5999
 // ============================================================================
 // 5. 30.000 MAİL HIZ ÖLÇÜMÜ (9 KATMAN, 28 KATEGORİ, 5 DİL, %100 ERKEN ÇIKIŞ, SIFIR AI)
 // ============================================================================
-console.log('=== 5. HIZ ÖLÇÜMÜ (30.000 MAİL — %100 ERKEN ÇIKIŞ, SIFIR AI) ===');
+console.log('=== 6. HIZ ÖLÇÜMÜ (30.000 MAİL — %100 ERKEN ÇIKIŞ, SIFIR AI) ===');
 const benchSamples = TEST_CASES.filter(t => !t.expectedIgnored).map(t => t.email);
 for (let i = 0; i < 400; i++) MK_ENGINE.classify(benchSamples[i % benchSamples.length], { memory: testMem });
 
@@ -607,7 +820,7 @@ const avgUs = (elapsedMs * 1000) / N;
 const perSec = Math.round(N / (elapsedMs / 1000));
 
 console.log(`Toplam kontrol : ${totalChecks - totalFailed}/${totalChecks} BAŞARILI (${totalFailed} başarısız)`);
-console.log(`Kapasite       : ${MK_TAXONOMY.IDS.length} kategori + ${MK_TAXONOMY.WORKFLOW_IDS.length} iş akışı · ${MK_DOMAINS.DOMAIN_COUNT} domain · ${MK_PATTERNS.PATTERN_COUNT} kalıp (${MK_PATTERNS.getAutomaton().nodeCount} Aho-Corasick düğümü)`);
+console.log(`Kapasite       : ${MK_TAXONOMY.IDS.length} kategori + ${MK_TAXONOMY.SPLIT_IDS.length} Split + ${MK_TAXONOMY.WORKFLOW_IDS.length} iş akışı (48 renkli etiket) · ${MK_DOMAINS.DOMAIN_COUNT} domain · ${MK_PATTERNS.PATTERN_COUNT} kalıp (${MK_PATTERNS.getAutomaton().nodeCount} Aho-Corasick düğümü)`);
 console.log(`Erken Çıkış    : ${strictEarlyExits}/${TEST_CASES.length} (%${Math.round((strictEarlyExits / TEST_CASES.length) * 100)})`);
 console.log(`Hafıza Stresi  : ${fullSnapTotal.toLocaleString('tr-TR')} kayıt (L1+L2 20x) · En büyük L1 shard: ${maxL1ShardBytes} B`);
 console.log(`30.000 Mail    : ${elapsedMs.toFixed(1)} ms -> ${avgUs.toFixed(1)} µs/mail -> ${perSec.toLocaleString('tr-TR')} mail / saniye`);

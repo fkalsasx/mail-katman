@@ -1,14 +1,46 @@
 /**
- * MailKatman v4.0 — Sıfır Yapay Zekalı, 9 Katmanlı, 28 Kategorili + 20x Çift Katmanlı Dev Hafızalı 7/24 Motor
- * Modül 01: Kullanıcı Ayarları, %100 Erken Çıkış, L1+L2 Hafıza, Erteleme (Snooze) & Servis İş Akışları
+ * MailKatman v5.0 (Superhuman Edition) — Sıfır Yapay Zekalı, 9 Katmanlı, 28 Kategorili + 7 Split Inbox + 20x Dev Hafızalı 7/24 Motor
+ * Modül 01: Kullanıcı Ayarları, Superhuman Split Inbox, Remind-Me, 4-Kademeli Snooze & Inbox Zero
  */
 
 var MK_CONFIG = {
-  // Etiket dili: 'tr' ("Katman/Haber & Bülten") veya 'en' ("Layer/News & Newsletters")
+  // Etiket dili: 'tr' ("Katman/Haber & Bülten", "Split/VIP") veya 'en' ("Layer/News & Newsletters", "Split/VIP")
   LANGUAGE: 'tr',
 
   // Gmail sol menüdeki ana klasör (üst etiket) adı.
   LABEL_PREFIX: 'Katman',
+
+  // =========================================================================
+  // SUPERHUMAN EDITION MODU (Split Inbox + Inbox Zero + 4-Kademe Snooze + Remind-Me!)
+  // =========================================================================
+  // Split Inbox: Her maili 28 detay kategorisine ek olarak 7 tertemiz Superhuman akışına ayırır:
+  //   Split/VIP · Split/İnsanlar · Split/Takvim · Split/Docs & Kod · Split/Finans & Takip · Split/Bülten & Pazarlama · Split/Bildirimler
+  SUPERHUMAN_SPLIT_INBOX: true,
+  SPLIT_PREFIX: 'Split',
+
+  // true yaparsan sadece 7 Superhuman Split etiketi uygulanır (28 alt klasörü gizler — ultra minimalist görünüm!).
+  // false (varsayılan): Hem 7 Split Inbox hem 28 detaylı Katman etiketi birlikte çalışır!
+  SUPERHUMAN_SPLITS_ONLY: false,
+
+  // Inbox Zero Modu (true = Bülten, Promosyon, Bildirim ve Soğuk Satış maillerini Gelen Kutusundan otomatik arşivler;
+  // Gelen Kutusu sadece VIP, İnsanlar, Güvenlik, Takvim, Docs/Kod ve Kritik Finans mailleriyle tertemiz kalır!)
+  // Güvenli başlangıç için varsayılan false; tek tıkla açmak için superhumanModunuAc() çalıştırabilirsin!
+  SUPERHUMAN_INBOX_ZERO_MODE: false,
+  SUPERHUMAN_AUTO_ARCHIVE_SPLITS: ['SPLIT_NEWS', 'SPLIT_NOTIFICATIONS'],
+
+  // VIP ve CRITICAL aciliyetli mailleri otomatik yıldızla (Superhuman Important vurgusu)
+  SUPERHUMAN_STAR_VIP: true,
+
+  // Remind-Me (Hatırlat-2Gün / Hatırlat-5Gün) süresi dolduğunda hâlâ yanıt gelmediyse
+  // thread'i Gelen Kutusuna OKUNMADI uyandır + otomatik nazik takip taslağı (sıfır AI şablon) oluştur!
+  REMIND_ME_ENABLED: true,
+  SUPERHUMAN_AUTO_DRAFT_FOLLOWUP: true,
+
+  // 4-Kademeli Superhuman Erteleme (Snooze) Saatleri:
+  SNOOZE_ENABLED: true,
+  SNOOZE_WAKE_HOUR: 8,        // Ertele-Yarın & Ertele-Haftaya (Pazartesi) uyanma saati
+  SNOOZE_EVENING_HOUR: 18,    // Ertele-Akşam uyanma saati (bugün 18:00)
+  SNOOZE_WEEKEND_HOUR: 10,    // Ertele-HaftaSonu uyanma saati (Cumartesi 10:00)
 
   // Arka plan çalışma sıklığı (dakika). Geçerli değerler: 1, 5, 10, 15, 30
   TRIGGER_INTERVAL_MINUTES: 1,
@@ -71,10 +103,8 @@ var MK_CONFIG = {
   // 1) SaneBlackHole: Bir maili "Katman/Kara Delik" etiketine at -> ömür boyu otomatik arşiv + okundu!
   BLACKHOLE_ENABLED: true,
 
-  // 2) Auto-Snooze (SaneTomorrow / SaneNextWeek): Bir maili "Katman/Ertele-Yarın" veya "Katman/Ertele-Haftaya"
-  //    etiketine at -> gelen kutusundan gizlenir, vakti gelince otomatik OKUNMAMIŞ olarak geri döner!
-  SNOOZE_ENABLED: true,
-  SNOOZE_WAKE_HOUR: 8,
+  // 2) Auto-Snooze (Superhuman 4-Kademeli Erteleme): Akşam (18:00), Yarın (08:00), HaftaSonu (Cmt 10:00), Haftaya (Pzt 08:00)
+  //    Karşı taraf erken yanıt verirse ertelemeyi otomatik iptal eder! (SNOOZE_ENABLED yukarıda tanımlı)
 
   // 3) Hey.com Screener: İlk kez yazan tanınmayan yabancıları "Katman/İlk Kez Yazan" kapısında tutar.
   SCREENER_ENABLED: false,

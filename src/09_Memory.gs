@@ -28,7 +28,8 @@ var MK_MEMORY = (function () {
     profiles:  { prefix: 'MK_M_PF_', shards: 16 }, // email -> [recvCount, replyCount, lastCatCode, dayEpoch]
     blackhole: { prefix: 'MK_M_BH_', shards: 4  }, // emailOrDomain -> dayEpoch
     screener:  { prefix: 'MK_M_SC_', shards: 4  }, // email -> 1 (approved) | 0 (blocked)
-    snooze:    { prefix: 'MK_M_SN_', shards: 2  }  // threadId -> [wakeEpochMs, wfType]
+    snooze:    { prefix: 'MK_M_SN_', shards: 2  }, // threadId -> [wakeEpochMs, wfType, origThreadId]
+    reminders: { prefix: 'MK_M_RM_', shards: 2  }  // threadId -> [dueEpochMs, wfType, origThreadId, msgCount]
   };
 
   function todayDay() {
@@ -71,7 +72,7 @@ var MK_MEMORY = (function () {
       if (nsName === 'profiles') return (val[3] || 0) + (val[1] > 0 ? 500 : 0) + Math.min(val[0] || 0, 50);
       if (nsName === 'learned') return val[1] || 0;
       if (nsName === 'domains') return (val[2] || 0) + (val[1] || 0) * 10;
-      if (nsName === 'snooze') return val[0] || 0;
+      if (nsName === 'snooze' || nsName === 'reminders') return val[0] || 0;
     }
     return 0;
   }
@@ -216,7 +217,7 @@ var MK_MEMORY = (function () {
     }
 
     function spillToL2(nsName, key, val) {
-      if (!l2 || nsName === 'snooze') return;
+      if (!l2 || nsName === 'snooze' || nsName === 'reminders') return;
       var bid = l2BucketId(key);
       var bucket = ensureL2Bucket(bid);
       if (!bucket[nsName]) bucket[nsName] = {};
@@ -231,7 +232,7 @@ var MK_MEMORY = (function () {
     function lookupDeep(nsName, key) {
       if (!key) return undefined;
       if (flat[nsName][key] !== undefined) return flat[nsName][key];
-      if (!l2 || nsName === 'snooze') return undefined;
+      if (!l2 || nsName === 'snooze' || nsName === 'reminders') return undefined;
 
       var bid = l2BucketId(key);
       var bucket = ensureL2Bucket(bid);
@@ -415,10 +416,25 @@ var MK_MEMORY = (function () {
       put('screener', email.toLowerCase(), approved ? 1 : 0);
     }
 
-    // ---- Auto-Snooze (Ertele-Yarın / Ertele-Haftaya) Depolama API'si ----
+    // ---- Superhuman 4-Kademeli Auto-Snooze Depolama API'si ----
     function scheduleSnooze(threadId, wakeEpochMs, wfType) {
       if (!threadId) return;
-      put('snooze', String(threadId), [wakeEpochMs, wfType || 'SNOOZE_TOMORROW']);
+      var orig = String(threadId).trim();
+      put('snooze', orig, [wakeEpochMs, wfType || 'SNOOZE_TOMORROW', orig]);
+    }
+
+    function hasSnooze(threadId) {
+      if (!threadId) return false;
+      var k = String(threadId).toLowerCase().trim();
+      return flat.snooze[k] !== undefined;
+    }
+
+    function getSnooze(threadId) {
+      if (!threadId) return null;
+      var k = String(threadId).toLowerCase().trim();
+      var val = flat.snooze[k];
+      if (!Array.isArray(val)) return null;
+      return { threadId: val[2] || k, wakeAt: val[0], wfType: val[1] };
     }
 
     function getDueSnoozes(nowMs) {
@@ -427,14 +443,45 @@ var MK_MEMORY = (function () {
       for (var tid in flat.snooze) {
         var val = flat.snooze[tid];
         if (Array.isArray(val) && val[0] <= now) {
-          due.push({ threadId: tid, wakeAt: val[0], wfType: val[1] });
+          due.push({ threadId: val[2] || tid, wakeAt: val[0], wfType: val[1] });
         }
       }
       return due;
     }
 
     function clearSnooze(threadId) {
+      if (!threadId) return;
       del('snooze', String(threadId));
+    }
+
+    // ---- Superhuman "Remind Me if No Reply" Depolama API'si ----
+    function scheduleReminder(threadId, dueEpochMs, wfType, msgCount) {
+      if (!threadId) return;
+      var orig = String(threadId).trim();
+      put('reminders', orig, [dueEpochMs, wfType || 'REMIND_2D', orig, msgCount || 0]);
+    }
+
+    function hasReminder(threadId) {
+      if (!threadId) return false;
+      var k = String(threadId).toLowerCase().trim();
+      return flat.reminders[k] !== undefined;
+    }
+
+    function getDueReminders(nowMs) {
+      var now = nowMs || Date.now();
+      var due = [];
+      for (var tid in flat.reminders) {
+        var val = flat.reminders[tid];
+        if (Array.isArray(val) && val[0] <= now) {
+          due.push({ threadId: val[2] || tid, dueAt: val[0], wfType: val[1], msgCount: val[3] || 0 });
+        }
+      }
+      return due;
+    }
+
+    function clearReminder(threadId) {
+      if (!threadId) return;
+      del('reminders', String(threadId));
     }
 
     function resolveNamespaceFromShardKey(sk) {
@@ -518,7 +565,8 @@ var MK_MEMORY = (function () {
         Object.keys(flat.profiles).length +
         Object.keys(flat.blackhole).length +
         Object.keys(flat.screener).length +
-        Object.keys(flat.snooze).length;
+        Object.keys(flat.snooze).length +
+        Object.keys(flat.reminders).length;
 
       return {
         contacts: Object.keys(flat.contacts).length,
@@ -528,6 +576,7 @@ var MK_MEMORY = (function () {
         blackhole: Object.keys(flat.blackhole).length,
         screener: Object.keys(flat.screener).length,
         snooze: Object.keys(flat.snooze).length,
+        reminders: Object.keys(flat.reminders).length,
         l1Records: l1Total,
         l2RecordsLoaded: l2Records,
         l2Enabled: !!l2,
@@ -536,7 +585,7 @@ var MK_MEMORY = (function () {
         l2Hits: l2Hits,
         totalRecords: l1Total + l2Records,
         activeShards: activeShards,
-        maxShards: 54,
+        maxShards: 56,
         maxCapacityEstimate: l2 ? 300000 : 15000,
         usedKb: Number((l1Bytes / 1024).toFixed(1)),
         budgetKb: 500
@@ -559,7 +608,7 @@ var MK_MEMORY = (function () {
           }
         }
       }
-      merged.version = '4.0.0';
+      merged.version = '5.0.0';
       merged.exportedAt = new Date().toISOString();
       return merged;
     }
@@ -593,8 +642,14 @@ var MK_MEMORY = (function () {
       getScreenerStatus: getScreenerStatus,
       setScreenerStatus: setScreenerStatus,
       scheduleSnooze: scheduleSnooze,
+      hasSnooze: hasSnooze,
+      getSnooze: getSnooze,
       getDueSnoozes: getDueSnoozes,
       clearSnooze: clearSnooze,
+      scheduleReminder: scheduleReminder,
+      hasReminder: hasReminder,
+      getDueReminders: getDueReminders,
+      clearReminder: clearReminder,
       putDeep: putDeep,
       flush: flush,
       getStats: getStats,

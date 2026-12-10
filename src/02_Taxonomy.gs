@@ -1,16 +1,16 @@
 /**
- * MailKatman v3.0 — Modül 02: 28 Kategori + 3 İş Akışı Etiketi (SaneBox/Hey/Superhuman)
+ * MailKatman v5.0 (Superhuman Edition) — Modül 02: 28 Kategori + 7 Superhuman Split Inbox + 11 İş Akışı Etiketi
  *
- * Her kategorinin:
- *   - 2 harfli kompakt hafıza kodu (code) -> Parçalı hafızada 2.5x yer tasarrufu sağlar!
- *   - Resmi Gmail API renk paleti kodu
- *   - Çift dilli (TR / EN) başlık ve açıklaması
- *   - Intent > Brand öncelik seviyesi
+ * Toplam 48 resmi Gmail API renkli etiket (Üst klasörler dahil!):
+ *   - 28 detaylı kategori (2 harfli kompakt kod + resmi Gmail API renk paleti + TR/EN)
+ *   - 7 Superhuman Split Inbox akışı (VIP, İnsanlar, Takvim, Docs & Kod, Finans & Takip, Bülten & Pazarlama, Bildirimler)
+ *   - 11 renkli iş akışı etiketi (4-Kademeli Snooze, 2x Remind-Me + Takip Gerekli, Kara Delik, Screener, Yanıt Bekleyen, Ek Dosyalı)
  */
 
 var MK_TAXONOMY = {
-  // Ana üst klasör ("Katman" / "Layer") rengi — Gmail sol menüde belirgin görünür!
+  // Ana üst klasör ("Katman" / "Layer") ve Superhuman Split üst klasör ("Split") renkleri
   PARENT_COLOR: { backgroundColor: '#4986e7', textColor: '#ffffff' },
+  SPLIT_PARENT_COLOR: { backgroundColor: '#653e9b', textColor: '#ffffff' },
 
   CATEGORIES: {
     VIP_PRIORITY: {
@@ -239,7 +239,96 @@ var MK_TAXONOMY = {
     }
   },
 
-  // SaneBox / Hey.com / Superhuman tarzı renkli iş akışı etiketleri (6 adet!)
+  // Superhuman tarzı 7 Renkli Split Inbox Akışı (Gmail Çoklu Gelen Kutusu / Multiple Inboxes ile birebir uyumlu!)
+  SPLITS: {
+    SPLIT_VIP: {
+      id: 'SPLIT_VIP',
+      label: 'VIP', labelEn: 'VIP',
+      description: 'VIP kişiler, kritik güvenlik/OTP kodları ve acil phishing uyarıları',
+      descriptionEn: 'VIP senders, critical security/OTP codes, and phishing alerts',
+      color: { backgroundColor: '#fad165', textColor: '#000000' }
+    },
+    SPLIT_PEOPLE: {
+      id: 'SPLIT_PEOPLE',
+      label: 'İnsanlar', labelEn: 'People',
+      description: 'Gerçek insanlardan gelen doğrudan konuşmalar, kariyer ve canlı destek',
+      descriptionEn: 'Direct 1-on-1 human conversations, recruiting, and personal replies',
+      color: { backgroundColor: '#16a766', textColor: '#ffffff' }
+    },
+    SPLIT_CALENDAR: {
+      id: 'SPLIT_CALENDAR',
+      label: 'Takvim', labelEn: 'Calendar',
+      description: 'Toplantı davetleri (.ics), Zoom/Meet, etkinlik biletleri ve sağlık randevuları',
+      descriptionEn: 'Calendar invites (.ics), Zoom/Meet, event tickets, and appointments',
+      color: { backgroundColor: '#0b804b', textColor: '#ffffff' }
+    },
+    SPLIT_DOCS_CODE: {
+      id: 'SPLIT_DOCS_CODE',
+      label: 'Docs & Kod', labelEn: 'Docs & Code',
+      description: 'GitHub/GitLab PR, Jira/Linear, Google Docs/Notion/Figma yorumları ve eğitim',
+      descriptionEn: 'GitHub/GitLab PRs, Linear/Jira, Google Docs/Notion/Figma comments',
+      color: { backgroundColor: '#4a86e8', textColor: '#ffffff' }
+    },
+    SPLIT_FINANCE: {
+      id: 'SPLIT_FINANCE',
+      label: 'Finans & Takip', labelEn: 'Finance & Orders',
+      description: 'Bankalar, e-Fatura, e-Devlet, kargo takip, uçuş PNR, sipariş ve yemek',
+      descriptionEn: 'Banks, invoices, government, tracking numbers, flights, and orders',
+      color: { backgroundColor: '#ffad47', textColor: '#000000' }
+    },
+    SPLIT_NEWS: {
+      id: 'SPLIT_NEWS',
+      label: 'Bülten & Pazarlama', labelEn: 'News & Marketing',
+      description: 'Haber bültenleri, Substack/Beehiiv, indirim kampanyaları ve abonelikler',
+      descriptionEn: 'Newsletters, digests, discounts, promotions, and subscriptions',
+      color: { backgroundColor: '#3c78d8', textColor: '#ffffff' }
+    },
+    SPLIT_NOTIFICATIONS: {
+      id: 'SPLIT_NOTIFICATIONS',
+      label: 'Bildirimler', labelEn: 'Notifications',
+      description: 'Sosyal medya, oyun/yayın, soğuk B2B satış ve otomatik sistem bildirimleri',
+      descriptionEn: 'Social media, gaming/streaming, cold outreach, and automated bots',
+      color: { backgroundColor: '#8e63ce', textColor: '#ffffff' }
+    }
+  },
+
+  SPLIT_IDS: [
+    'SPLIT_VIP', 'SPLIT_PEOPLE', 'SPLIT_CALENDAR', 'SPLIT_DOCS_CODE',
+    'SPLIT_FINANCE', 'SPLIT_NEWS', 'SPLIT_NOTIFICATIONS'
+  ],
+
+  CATEGORY_TO_SPLIT: {
+    VIP_PRIORITY:      'SPLIT_VIP',
+    PHISHING_SUSPECT:  'SPLIT_VIP',
+    SECURITY_OTP:      'SPLIT_VIP',
+    PERSONAL:          'SPLIT_PEOPLE',
+    JOBS_CAREER:       'SPLIT_PEOPLE',
+    SUPPORT_TICKETS:   'SPLIT_PEOPLE',
+    WORK_MEETINGS:     'SPLIT_CALENDAR',
+    EVENTS_TICKETS:    'SPLIT_CALENDAR',
+    HEALTH_MEDICAL:    'SPLIT_CALENDAR',
+    DEV_TECH:          'SPLIT_DOCS_CODE',
+    AI_CLOUD_TOOLS:    'SPLIT_DOCS_CODE',
+    EDUCATION:         'SPLIT_DOCS_CODE',
+    INVOICES_RECEIPTS: 'SPLIT_FINANCE',
+    FINANCE_BANK:      'SPLIT_FINANCE',
+    CRYPTO_INVEST:     'SPLIT_FINANCE',
+    GOVERNMENT:        'SPLIT_FINANCE',
+    CARGO_TRACKING:    'SPLIT_FINANCE',
+    TRAVEL_FLIGHTS:    'SPLIT_FINANCE',
+    SHOPPING_ORDERS:   'SPLIT_FINANCE',
+    FOOD_DELIVERY:     'SPLIT_FINANCE',
+    LEGAL_POLICY:      'SPLIT_FINANCE',
+    NEWS_NEWSLETTER:   'SPLIT_NEWS',
+    PROMOTIONS:        'SPLIT_NEWS',
+    SUBSCRIPTIONS:     'SPLIT_NEWS',
+    SOCIAL:            'SPLIT_NOTIFICATIONS',
+    GAMING_MEDIA:      'SPLIT_NOTIFICATIONS',
+    COLD_OUTREACH:     'SPLIT_NOTIFICATIONS',
+    SYSTEM_AUTO:       'SPLIT_NOTIFICATIONS'
+  },
+
+  // Superhuman / SaneBox / Hey.com tarzı renkli iş akışı etiketleri (11 adet!)
   WORKFLOW_LABELS: {
     BLACKHOLE: {
       id: 'BLACKHOLE',
@@ -256,10 +345,35 @@ var MK_TAXONOMY = {
       label: 'Yanıt Bekleyen', labelEn: 'Awaiting Reply',
       color: { backgroundColor: '#4986e7', textColor: '#ffffff' }
     },
+    FOLLOWUP_DUE: {
+      id: 'FOLLOWUP_DUE',
+      label: 'Takip Gerekli', labelEn: 'Follow-up Due',
+      color: { backgroundColor: '#fb4c2f', textColor: '#ffffff' }
+    },
+    REMIND_2D: {
+      id: 'REMIND_2D',
+      label: 'Hatırlat-2Gün', labelEn: 'Remind-2Days',
+      color: { backgroundColor: '#f691b3', textColor: '#000000' }
+    },
+    REMIND_5D: {
+      id: 'REMIND_5D',
+      label: 'Hatırlat-5Gün', labelEn: 'Remind-5Days',
+      color: { backgroundColor: '#e07798', textColor: '#ffffff' }
+    },
+    SNOOZE_EVENING: {
+      id: 'SNOOZE_EVENING',
+      label: 'Ertele-Akşam', labelEn: 'Snooze-Evening',
+      color: { backgroundColor: '#b694e8', textColor: '#000000' }
+    },
     SNOOZE_TOMORROW: {
       id: 'SNOOZE_TOMORROW',
       label: 'Ertele-Yarın', labelEn: 'Snooze-Tomorrow',
       color: { backgroundColor: '#a479e2', textColor: '#ffffff' }
+    },
+    SNOOZE_WEEKEND: {
+      id: 'SNOOZE_WEEKEND',
+      label: 'Ertele-HaftaSonu', labelEn: 'Snooze-Weekend',
+      color: { backgroundColor: '#a4c2f4', textColor: '#000000' }
     },
     SNOOZE_NEXT_WEEK: {
       id: 'SNOOZE_NEXT_WEEK',
@@ -282,7 +396,15 @@ var MK_TAXONOMY = {
     'SOCIAL', 'PERSONAL', 'SYSTEM_AUTO'
   ],
 
-  WORKFLOW_IDS: ['BLACKHOLE', 'SCREENER', 'AWAITING_REPLY', 'SNOOZE_TOMORROW', 'SNOOZE_NEXT_WEEK', 'HAS_ATTACHMENT'],
+  WORKFLOW_IDS: [
+    'BLACKHOLE', 'SCREENER', 'AWAITING_REPLY', 'FOLLOWUP_DUE',
+    'REMIND_2D', 'REMIND_5D',
+    'SNOOZE_EVENING', 'SNOOZE_TOMORROW', 'SNOOZE_WEEKEND', 'SNOOZE_NEXT_WEEK',
+    'HAS_ATTACHMENT'
+  ],
+
+  SNOOZE_IDS: ['SNOOZE_EVENING', 'SNOOZE_TOMORROW', 'SNOOZE_WEEKEND', 'SNOOZE_NEXT_WEEK'],
+  REMIND_IDS: ['REMIND_2D', 'REMIND_5D'],
 
   _codeToId: null,
 
@@ -310,8 +432,29 @@ var MK_TAXONOMY = {
     return MK_CONFIG.LANGUAGE === 'en' ? 'Layer' : 'Katman';
   },
 
+  getSplitPrefix: function () {
+    return MK_CONFIG.SPLIT_PREFIX || 'Split';
+  },
+
+  getSplitForCategory: function (categoryId) {
+    return this.CATEGORY_TO_SPLIT[categoryId] || 'SPLIT_NOTIFICATIONS';
+  },
+
+  getSplitDisplayLabel: function (splitId) {
+    var sp = this.SPLITS[splitId] || this.SPLITS.SPLIT_NOTIFICATIONS;
+    return MK_CONFIG.LANGUAGE === 'en' ? (sp.labelEn || sp.label) : sp.label;
+  },
+
+  getSplitLabelName: function (splitId) {
+    var sp = this.SPLITS[splitId];
+    if (!sp) return '';
+    var prefix = this.getSplitPrefix();
+    var name = MK_CONFIG.LANGUAGE === 'en' ? sp.labelEn : sp.label;
+    return prefix ? (prefix + '/' + name) : name;
+  },
+
   getCategoryDisplayLabel: function (categoryId) {
-    var cat = this.CATEGORIES[categoryId] || this.WORKFLOW_LABELS[categoryId] || this.CATEGORIES.SYSTEM_AUTO;
+    var cat = this.CATEGORIES[categoryId] || this.WORKFLOW_LABELS[categoryId] || this.SPLITS[categoryId] || this.CATEGORIES.SYSTEM_AUTO;
     return MK_CONFIG.LANGUAGE === 'en' ? (cat.labelEn || cat.label) : cat.label;
   },
 
@@ -338,5 +481,11 @@ var MK_TAXONOMY = {
       if ('Katman/' + cat.label === fullName || 'Layer/' + cat.labelEn === fullName) return id;
     }
     return null;
+  },
+
+  getTotalColoredLabelCount: function () {
+    var count = 1 + this.IDS.length + this.WORKFLOW_IDS.length;
+    if (MK_CONFIG.SUPERHUMAN_SPLIT_INBOX) count += 1 + this.SPLIT_IDS.length;
+    return count;
   }
 };

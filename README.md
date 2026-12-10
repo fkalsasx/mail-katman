@@ -1,60 +1,61 @@
 <div align="center">
 
-# MailKatman v4.0
+# MailKatman v5.0 — Superhuman Edition
 
-**Zero-AI, 100% Early-Exit, 9-Layer Gmail Engine (~17,500 emails/sec) with 35 Colored Labels, 300k+ 20× Hybrid Memory & SaneBox/Hey/Superhuman Workflows — 24/7 Free on Google Apps Script**
+**Zero-AI Superhuman Alternative for Gmail (~17,900 emails/sec) — 7 Split Inboxes, 48 Colored Labels, 4-Tier Auto-Snooze, Remind-Me + Auto-Draft, Inbox Zero Sweep, 300k+ 20× Hybrid Memory & `Cmd+K` Live Playground — 24/7 Free on Google Apps Script**
 
-*No LLMs. No API fees. No servers. No external dependencies. Beats \$30/mo inbox subscriptions in 57 microseconds.*
+*No LLMs. No $30/mo subscription. No servers. No external dependencies. Runs 100% inside your own Google account in 56 microseconds.*
 
-[![Tests](https://img.shields.io/badge/Tests-361%2F361%20Passing-10b981?style=for-the-badge)](tests/run_tests.js)
-[![Early Exit](https://img.shields.io/badge/Early--Exit-100%25%20Zero--Body-0ea5e9?style=for-the-badge)](#benchmarks--verification)
-[![Speed](https://img.shields.io/badge/Speed-~17%2C500%20emails%2Fsec-06b6d4?style=for-the-badge)](#benchmarks--verification)
+[![Tests](https://img.shields.io/badge/Tests-420%2F420%20Passing-10b981?style=for-the-badge)](tests/run_tests.js)
+[![Early Exit](https://img.shields.io/badge/Early--Exit-100%25%20Zero--Body-0ea5e9?style=for-the-badge)](#benchmarks--verification-420-check-fortress)
+[![Speed](https://img.shields.io/badge/Speed-~17%2C900%20emails%2Fsec-06b6d4?style=for-the-badge)](#benchmarks--verification-420-check-fortress)
 [![Memory](https://img.shields.io/badge/L1%2BL2%20Memory-300%2C000%2B%20Records-f59e0b?style=for-the-badge)](#20-hybrid-memory-architecture-300000-records)
-[![Labels](https://img.shields.io/badge/Colored%20Labels-35%20Gmail%20Colors-6366f1?style=for-the-badge)](#35-color-coded-labels-28-categories--6-workflows--parent)
+[![Labels](https://img.shields.io/badge/Colored%20Labels-48%20Gmail%20Colors-7c3aed?style=for-the-badge)](#48-color-coded-labels-7-splits--28-categories--11-workflows)
 [![Zero AI](https://img.shields.io/badge/AI%20%2F%20LLM-0%25%20Zero--AI-10b981?style=for-the-badge)](SECURITY.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
-**[Try Live Browser Playground](https://fkalsasx.github.io/mail-katman/)** · **[60-Second Setup](#60-second-setup-247-free)** · **[Why MailKatman v4.0?](#mailkatman-v40-vs-30mo-paid-inbox-services)** · **[Türkçe (README.tr.md)](README.tr.md)**
+**[Try Live Superhuman `Cmd+K` Playground](https://fkalsasx.github.io/mail-katman/)** · **[60-Second Setup](#60-second-setup-247-free)** · **[vs. Superhuman / SaneBox](#mailkatman-v50-vs-superhuman--sanebox--hey)** · **[Türkçe (README.tr.md)](README.tr.md)**
 
 </div>
 
 ---
 
-## MailKatman v4.0 vs. \$30/mo Paid Inbox Services
+## MailKatman v5.0 vs. Superhuman / SaneBox / Hey
 
-| Feature / Metric | MailKatman v4.0 (Zero-AI) | SaneBox / Hey / Superhuman / AI Sorters |
+| Feature / Metric | MailKatman v5.0 (Superhuman Edition) | Superhuman / SaneBox / Hey / AI Sorters |
 |---|---|---|
-| **Cost** | **\$0 forever** (Google Apps Script) | \$10 – \$36 / month |
-| **Speed** | **57.2 µs / email** (**~17,500 emails/sec**) | 800 – 3,000 ms / email |
-| **Body Downloads** | **0% (100% Metadata Early-Exit Mode)** | Downloads full email body every time |
-| **Privacy** | **0 outbound HTTP calls** — stays 100% inside your Google account | Full inbox bodies sent to vendor/LLM APIs |
-| **Color-Coded Gmail Sidebar** | **All 35 labels colored & auto-patched** (`renkleriGuncelle()`) | Usually plain gray or limited |
-| **Workflows** | **BlackHole + Auto-Snooze + Screener + Awaiting Reply + VIP + Paper Trail** | Split across 3 paid subscriptions |
-| **Memory Capacity** | **300,000+ records** (L1 54-Shard Hot + L2 16-Bucket Drive Cold Archive) | Vendor cloud DB |
-| **Structured Extraction** | Extracts **OTP, PNR, Tracking #, Amount** + Urgency & Confidence (0 AI!) | Paid AI add-on |
-| **Phishing Shield** | `DMARC=fail`, **Cyrillic/Greek homoglyphs** (`Gаrаnti`), lookalike domains, punycode `xn--`, zero-width, `.exe`/`.zip`+TLD | Often fooled by prompt injection or homoglyphs |
-| **Reliability** | **361/361 automated tests**, `429` rate-limit auto-requeue, write-ahead Snooze, zero-loss queue | Proprietary black box |
+| **Cost** | **Free forever** (Google Apps Script) | $10–$36 / month per inbox |
+| **Split Inbox** | **7 Colored Split Inboxes** (`VIP`, `People`, `Calendar`, `Docs & Code`, `Finance & Orders`, `News & Marketing`, `Notifications`) + Gmail Multiple Inboxes Setup Card | Superhuman $30/mo |
+| **Auto-Snooze** | **4-Tier Calendar Snooze** (`Evening 18:00`, `Tomorrow 08:00`, `Weekend Sat 10:00`, `Next Mon 08:00`) + **Auto-Cancel on Early Reply** | Superhuman / SaneBox |
+| **Remind Me if No Reply** | **`Remind-2Days` / `Remind-5Days`** → silently cancels if replied, OR wakes to Inbox as `UNREAD` + `Follow-up Due` + **Zero-AI Auto-Draft Follow-up** | Superhuman $30/mo |
+| **Inbox Zero & Unsub** | **Auto-Archive Noise Splits + `inboxZeroTemizle()` Sweep + `abonelikRaporu()` RFC 8058 1-Click Unsubscribe Radar** | Superhuman $30/mo |
+| **Sender Dossier** | **Zero-AI Relationship Dossier** (`VIP`, `INNER_CIRCLE`, `KNOWN_CONTACT`, `FIRST_TIME_HUMAN`, `COLD_OUTREACH`, `THREAT`) from 300k+ memory | Paid sidebar |
+| **Speed & Privacy** | **55.6 µs/email (~17,900 emails/sec)** · **0% body downloads** · **0 outbound HTTP calls (`UrlFetchApp`)** | 800–3,000 ms · inbox shipped to vendor/LLM cloud |
+| **Color-Coded Labels** | **All 48 Gmail labels colored & auto-patched** (`renkleriGuncelle()`) | Limited or gray |
+| **Memory Capacity** | **300,000+ records** (L1 56-Shard Hot + L2 16-Bucket Drive Cold Archive) | Vendor cloud DB |
+| **Phishing Shield** | `DMARC=fail`, **Cyrillic/Greek homoglyphs** (`Gаrаnti`), lookalike domains, punycode `xn--`, zero-width, `.exe`/`.zip`+TLD | Often bypassed by prompt injection / homoglyphs |
+| **Verification** | **420/420 automated tests**, `429` auto-requeue, write-ahead timers, zero-loss queue | Proprietary black box |
 
 ---
 
-## What's New in v4.0
+## What's New in v5.0 — Superhuman Edition
 
-1. **20× Hybrid L1+L2 Memory (`src/09_Memory.gs` — 300,000+ Records):**
-   - **L1 Hot Memory (`PropertiesService`, 54 FNV-1a shards, ~15,000 active records):** 1-RPC bulk load, 1-RPC dirty flush.
-   - **L2 Deep Cold Archive (16 Google Drive JSON buckets, 300,000+ records):** When any L1 shard nears 7.6 KB, evicted entries **automatically spill to L2** (zero data loss!) and transparently read-through promote back to L1 on lookup. Stress-tested with **30,000 live records**!
-2. **Guaranteed 35-Label Gmail Color Sync (`renkleriGuncelle()`):**
-   - Parent folder (`Katman` / `Layer`), all **28 categories**, and all **6 workflow labels** carry distinct official Gmail palette colors — and `renkleriGuncelle()` automatically patches any pre-existing colorless labels via `Gmail.Users.Labels.patch()`.
-3. **100% Zero-Body Early Exit (`STRICT_EARLY_EXIT: true`):**
-   - Classifies **100% of emails** purely from RFC headers, metadata, free snippet, attachments, and L1+L2 memory without ever downloading full email bodies — delivering **~17,500 emails/sec**!
-4. **Auto-Snooze + Paper Trail + Zero-AI Structured Extraction:**
-   - **Auto-Snooze (`Snooze-Tomorrow` / `Snooze-NextWeek`):** Write-ahead persisted snooze that archives threads and wakes them back to Inbox as UNREAD at `08:00`.
-   - **Paper Trail (`Has Attachments`):** Optional cross-tagging of `.pdf`/`.docx`/`.xlsx`/`.ics`/`.pkpass` emails.
-   - **Structured Extraction:** Deterministically pulls `OTP`, `PNR`, `Tracking #`, and `Amount` plus `urgency` (`CRITICAL`–`LOW`) and `confidence` (`50–100%`).
-5. **Hardened Production Audit (Round 5):**
-   - **Cyrillic & Greek Homoglyph Shield** (catches `"Gаrаnti BBVA"`, `"PаyPаl"`, `"Αkbank"` mixed-script spoofing!)
-   - **`429` / `5xx` Rate-Limit Auto-Requeue** (never drops a single email during quota spikes!)
-   - **`AWAITING_REPLY` Auto-Clear** on incoming replies even when `SKIP_ALREADY_LABELED` skips re-classifying.
-   - **HTML-Only Body Fallback** + **Quoted-Reply Stripping (`stripQuotedText`)** + **5 Languages (TR · EN · DE · FR · ES)**.
+1. **7 Colored Superhuman Split Inboxes + 1-Click `superhumanModunuAc()`:**
+   - Every email routes to both its surgical 28-category label AND its clean Superhuman Split (`Split/VIP`, `Split/People`, `Split/Calendar`, `Split/Docs & Code`, `Split/Finance & Orders`, `Split/News & Marketing`, `Split/Notifications`) — or toggle `SUPERHUMAN_SPLITS_ONLY: true` for an ultra-minimal 7-tab view.
+   - Turn on `SUPERHUMAN_INBOX_ZERO_MODE: true` to auto-archive `News & Marketing` and `Notifications` out of Primary Inbox while starring `Split/VIP`.
+   - Running **`superhumanModunuAc()`** sets up all **48 colored labels**, installs 24/7 triggers, and emails you a **Superhuman Gmail Setup Card** with copy-paste queries for Gmail **Multiple Inboxes** + keyboard shortcuts (`j/k`, `e`, `l`, `s`, `r`, `g+i`).
+2. **4-Tier Calendar Auto-Snooze + Smart Reply Auto-Cancel:**
+   - `Snooze-Evening` (today `18:00`), `Snooze-Tomorrow` (tomorrow `08:00`), `Snooze-Weekend` (upcoming Saturday `10:00`), `Snooze-NextWeek` (upcoming Monday `08:00`) — checked every 10 minutes with write-ahead persistence.
+   - If the sender replies early while snoozed, MailKatman **automatically strips the Snooze label and cancels the timer** in O(1) memory!
+3. **Remind Me if No Reply (`Remind-2Days` / `Remind-5Days`) + Zero-AI Auto-Draft Follow-up:**
+   - Label any sent thread `Remind-2Days` or `Remind-5Days` → archived cleanly out of sight.
+   - If they reply before the deadline: **silently cancelled** (zero noise).
+   - If still no reply: wakes back to Inbox as `UNREAD`, adds red **`Follow-up Due`**, and drops a ready-to-send polite follow-up **draft reply** (only if no draft already exists)!
+4. **Inbox Zero Sweep (`inboxZeroTemizle()`) & 1-Click Unsubscribe Radar (`abonelikRaporu()`):**
+   - **Sweep:** Safely archives expired OTPs (>24h), old read newsletters/notifications (>3d), old promos (>7d), and cold outreach (>3d) without ever deleting anything.
+   - **Unsubscribe Radar:** Groups your noisiest senders by frequency with exact `List-Unsubscribe` links and **RFC 8058 1-Click** badges.
+5. **Interactive Superhuman `Cmd+K` Live Playground (`docs/index.html`):**
+   - Full Split Inbox tabs, **`Cmd+K` / `Ctrl+K` Command Palette**, keyboard triage (`j`/`k` navigate, `e` archive + Inbox Zero screen, `h` snooze, `r` remind, `u` unsubscribe, `z` undo), Sender Relationship Dossier, and local `.eml` drag-and-drop!
 
 ---
 
@@ -62,8 +63,8 @@
 
 ```mermaid
 flowchart LR
-    M["Incoming Email"] --> L1["L1 Hot Memory: 54 PropertiesService Shards (~15k active · 1 RPC)"]
-    L1 -->|Hit < 0.05 ms| RET["Instant O(1) Profile / Contact / BlackHole / Learned Pref"]
+    M["Incoming Email"] --> L1["L1 Hot Memory: 56 PropertiesService Shards (~15k active · 1 RPC)"]
+    L1 -->|Hit < 0.05 ms| RET["Instant O(1) Dossier / Contacts / BlackHole / Snooze / Remind-Me"]
     L1 -->|L1 Miss| L2["L2 Deep Archive: 16 Google Drive JSON Buckets (300,000+ records)"]
     L2 -->|Read-Through Promotion| L1
     L1 -->|Shard > 7.6 KB Spill| L2
@@ -76,33 +77,34 @@ flowchart LR
 1. Open [script.google.com](https://script.google.com) → **New Project** (`MailKatman`).
 2. Replace `Code.gs` with the entire contents of **[`dist/MailKatman_TekDosya.gs`](dist/MailKatman_TekDosya.gs)** and save (`Ctrl+S`).
 3. *(Optional for English labels)* Set `LANGUAGE: 'en'` at the top of the file.
-4. *(Recommended for 35 Colored Labels & Delta Sync)* Left sidebar **Services (+)** → **Gmail API** → **Add**.
-5. Preview safely with **`ornekTestEt`**, then run **`kurulumYap`** to color all 35 labels and start **24/7 background sorting**. *(Upgrading from an earlier version? Run **`renkleriGuncelle`** once to color all existing labels!)*
+4. *(Recommended for all 48 Colored Labels & Delta Sync)* Left sidebar **Services (+)** → **Gmail API** → **Add**.
+5. Run **`superhumanModunuAc`** for 1-click Superhuman setup (48 colored labels + 24/7 triggers + Gmail Multiple Inboxes Setup Card emailed to you)! *(Upgrading? Run **`renkleriGuncelle`** once to patch all 48 colors!)*
 
 ---
 
-## 35 Color-Coded Labels (28 Categories + 6 Workflows + Parent)
+## 48 Color-Coded Labels (7 Splits + 28 Categories + 11 Workflows)
 
-- **Parent Folder:** `Layer` / `Katman` (Blue badge)
-- **6 Colored Workflows:** `BlackHole` (`Kara Delik`), `Screener` (`İlk Kez Yazan`), `Awaiting Reply` (`Yanıt Bekleyen`), `Snooze-Tomorrow` (`Ertele-Yarın`), `Snooze-NextWeek` (`Ertele-Haftaya`), `Has Attachments` (`Ek Dosyalı`)
+- **2 Colored Parents:** `Layer` (`Katman`) · `Split`
+- **7 Superhuman Split Inboxes:** `Split/VIP`, `Split/People`, `Split/Calendar`, `Split/Docs & Code`, `Split/Finance & Orders`, `Split/News & Marketing`, `Split/Notifications`
+- **11 Colored Workflows:** `BlackHole`, `Screener`, `Awaiting Reply`, `Follow-up Due`, `Remind-2Days`, `Remind-5Days`, `Snooze-Evening`, `Snooze-Tomorrow`, `Snooze-Weekend`, `Snooze-NextWeek`, `Has Attachments`
 - **28 Colored Categories:** `VIP Priority`, `Phishing Suspect`, `Security & OTP`, `Government & Official`, `Health & Medical`, `Invoices & Receipts`, `Crypto & Investing`, `Finance & Banking`, `Shipping & Tracking`, `Food & Grocery`, `Travel & Flights`, `Events & Tickets`, `Shopping & Orders`, `Support & Tickets`, `Jobs & Career`, `Work & Meetings`, `Dev & Infrastructure`, `AI & Cloud Tools`, `Education & Courses`, `Legal & Policies`, `Subscriptions`, `Cold Outreach`, `News & Newsletters`, `Promotions & Deals`, `Gaming & Streaming`, `Social & Community`, `Personal`, `Automated & System`
 
 ---
 
-## Benchmarks & Verification (361-Check Fortress)
+## Benchmarks & Verification (420-Check Fortress)
 
 Verified locally with zero dependencies (`node tests/run_tests.js`):
 
 ```text
-Total Automated Assertions              : 361 / 361 PASSED (0 failed)
+Total Automated Assertions              : 420 / 420 PASSED (0 failed)
 Zero-Body Early-Exit Rate               : 96 / 96 (100%)
-Engine Knowledge Base                   : 28 categories + 6 workflows · 915 domains · 649 patterns (7,085 AC nodes)
+Engine Knowledge Base                   : 28 categories + 7 Splits + 11 workflows (48 colored labels) · 915 domains · 649 patterns (7,085 AC nodes)
 20x L1+L2 Memory Stress Test            : 30,000 records lossless (max L1 shard 7,340 B <= 8,200 B)
-30,000-Email Throughput Benchmark (V8)  : 57.2 µs/email · 17,485 emails/sec (Zero AI)
-Single-File GAS Bundle                  : 252.0 KB (9 modules, 0 dependencies)
+30,000-Email Throughput Benchmark (V8)  : 55.6 µs/email · 17,977 emails/sec (Zero AI)
+Single-File GAS Bundle                  : 289.0 KB (9 modules, 0 dependencies)
 ```
 
-Try it right now with zero uploads in the **[Live Browser Playground](https://fkalsasx.github.io/mail-katman/)**!
+Try **`Cmd+K`** and **`j / k / e / h`** right now in the **[Live Superhuman Playground](https://fkalsasx.github.io/mail-katman/)**!
 
 ## License
 
